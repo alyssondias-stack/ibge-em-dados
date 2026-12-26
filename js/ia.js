@@ -42,10 +42,10 @@ var IA = (function () {
   var ESQUEMA = { type: 'OBJECT', required: ['agente', 'skills', 'motivo'], properties: {
     agente: { type: 'STRING', enum: Object.keys(Conhecimento.AGENTES).concat('nenhum') }, skills: { type: 'ARRAY', items: { type: 'STRING', enum: Conhecimento.NOMES } }, motivo: { type: 'STRING' },
     lugares: { type: 'ARRAY', items: { type: 'STRING' } }, conceito: { type: 'BOOLEAN' }, produto: { type: 'STRING' }, nome: { type: 'STRING' }, assunto: { type: 'STRING' }, medida: { type: 'STRING', enum: ['populacao', 'pib', 'desemprego'] } } };
-  function planejar(pergunta, anterior, sinal) {
+  function planejar(pergunta, anterior, sinal, completo) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 6000), ir = function () { c.abort(); }, m = MODELOS[0], t0 = performance.now();
     if (sinal) sinal.addEventListener('abort', ir);
-    var corpo = { systemInstruction: { parts: [{ text: Conhecimento.promptPlanejador() }] }, contents: [{ role: 'user', parts: [{ text: (anterior ? 'ANTERIOR: ' + anterior.pergunta + ' (skills: ' + anterior.skills.join(', ') + ')\n' : '') + 'PERGUNTA: ' + pergunta }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: ESQUEMA } };
+    var corpo = { systemInstruction: { parts: [{ text: Conhecimento.promptPlanejador(completo) }] }, contents: [{ role: 'user', parts: [{ text: (anterior ? 'ANTERIOR: ' + anterior.pergunta + ' (skills: ' + anterior.skills.join(', ') + ')\n' : '') + 'PERGUNTA: ' + pergunta }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: ESQUEMA } };
     if (!semNivel[m]) corpo.generationConfig.thinkingConfig = { thinkingLevel: 'low' };
     return pedir(m + ':generateContent', corpo, c.signal).then(function (r) { return r.json(); }).then(function (j) {
       var p = JSON.parse(((j.candidates[0].content || {}).parts || []).filter(function (x) { return x.text && !x.thought; }).map(function (x) { return x.text; }).join('')), u = j.usageMetadata || {};
@@ -54,11 +54,12 @@ var IA = (function () {
       p.agentes = p.skills.map(function (s) { return Conhecimento.SKILLS[s].agente; }).filter(function (a, i, l) { return l.indexOf(a) === i; });
       p.modelo = m; p.ms = Math.round(performance.now() - t0); p.tokens = { entrada: u.promptTokenCount || 0, saida: u.candidatesTokenCount || 0, raciocinio: u.thoughtsTokenCount || 0 };
       return p;
-    }).catch(function (e) { if (e.status === 400 && /thinking/i.test(e.message) && !semNivel[m]) { semNivel[m] = 1; return planejar(pergunta, anterior, sinal); } throw e; })
+    }).catch(function (e) { if (e.status === 400 && /thinking/i.test(e.message) && !semNivel[m]) { semNivel[m] = 1; return planejar(pergunta, anterior, sinal, completo); } throw e; })
       .finally(function () { clearTimeout(t); if (sinal) sinal.removeEventListener('abort', ir); });
   }
   function contar(sistema, contents, funcoes) {
-    var m = MODELOS[bom], q = { model: 'models/' + m, systemInstruction: { parts: [{ text: sistema }] }, contents: contents, tools: [{ functionDeclarations: funcoes }] };
+    var m = MODELOS[bom], q = { model: 'models/' + m, systemInstruction: { parts: [{ text: sistema }] }, contents: contents };
+    if (funcoes) q.tools = [{ functionDeclarations: funcoes }];
     return pedir(m + ':countTokens', { generateContentRequest: q }).then(function (r) { return r.json(); }).then(function (j) { return j.totalTokens || 0; });
   }
   function explicar(e) {

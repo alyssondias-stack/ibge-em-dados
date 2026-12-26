@@ -112,3 +112,4 @@ select { min-height: 3rem; max-width: 100%; padding: 0 .9rem; border: 1px solid 
 @media (min-width: 1080px) and (max-width: 1500px) { .com-chat .explore, .com-chat .tools { grid-template-columns: 1fr; } .com-chat .mapcol { position: static; } }
 @media (max-width: 1079px) { .janela { width: min(36rem, 100%); } #ampliar { display: none; } body.com-chat { overflow: hidden; } }
 @media (max-width: 800px) { .topo .wrap { flex-wrap: nowrap; gap: 0 1.1rem; overflow-x: auto; scrollbar-width: none; } .topo .marca { width: auto; margin-right: .3rem; } .topo a { flex: none; } }
+#comparacao { margin-top: 1.5rem; } #comparacao table { max-width: 46rem; } #f-prova .row { flex-wrap: wrap; max-width: none; }

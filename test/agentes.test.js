@@ -21,3 +21,8 @@ test('ranking com a medida junto não conta como divergência', () => {
   assert.ok(S.concordam(['ibge-ranking', 'ibge-pib'], ['ibge-ranking']));
   assert.ok(!S.concordam(['ibge-pib'], ['ibge-inflacao']));
 });
+test('a base comprimida é menor e mantém o que decide a escolha', () => {
+  assert.ok(C.promptPlanejador().length < C.promptPlanejador(true).length);
+  for (const n of C.NOMES) { assert.match(C.SKILLS[n].curto, /Use: .+ Não: .+/, n); assert.ok(C.promptPlanejador(true).includes(C.SKILLS[n].use)); }
+  assert.ok(!/Não:[^.]*inflação[.;]/.test(C.SKILLS['ibge-inflacao'].curto));
+});
