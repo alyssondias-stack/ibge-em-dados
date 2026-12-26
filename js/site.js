@@ -34,7 +34,7 @@
     var W = Math.max(260, box.clientWidth), H = alt || 200, m = { l: 4, r: 4, t: 26, b: 26 }, p = r.pontos;
     var max = Math.max.apply(null, p.map(function (x) { return x.valor; })), min = r.barras ? 0 : Math.min.apply(null, p.map(function (x) { return x.valor; }));
     if (max === min) { min = min * 0.9; max = max * 1.1 || 1; }
-    var folga = r.barras ? 0 : (max - min) * 0.12;
+    var folga = r.barras ? 0 : (max - min) * 0.35;
     var y = function (v) { return H - m.b - (v - min + folga) / (max - min + folga) * (H - m.t - m.b); };
     var tri = !r.barras && p.length && p.some(function (x) { return /º tri/.test(x.rotulo); });
     var ts = p.map(function (x, i) { return r.barras ? i : tri ? Number(x.periodo.slice(0, 4)) * 4 + Number(x.periodo.slice(4)) : tempo(x.periodo, i); });
@@ -49,7 +49,7 @@
       if (p.length < 16) p.forEach(function (x, i) { s.append(svg('circle', { cx: X(i), cy: y(x.valor), r: 4, fill: '#0f766b' })); });
       var f = p.length - 1; s.append(svg('circle', { cx: X(f), cy: y(p[f].valor), r: 5, fill: '#0f766b', stroke: '#f2f6f5', 'stroke-width': 2 }));
       s.append(svg('text', { x: W - m.r, y: Math.max(14, y(p[f].valor) - 12), 'text-anchor': 'end', class: 'strong' }, curto(p[f].valor, r.unidade)));
-      if (p.length > 1 && X(f) - X(0) > 150) s.append(svg('text', { x: m.l, y: Math.max(14, Math.min.apply(null, p.filter(function (_, i) { return X(i) < 75; }).map(function (x) { return y(x.valor); })) - 12), class: 'strong' }, curto(p[0].valor, r.unidade)));
+      if (p.length > 1 && X(f) - X(0) > 150) s.append(svg('text', { x: m.l, y: p.some(function (x, i) { return X(i) < 75 && x.valor > p[0].valor; }) ? y(p[0].valor) + 20 : Math.max(14, y(p[0].valor) - 12), class: 'strong' }, curto(p[0].valor, r.unidade)));
     }
     if (r.barras) { var k = p.reduce(function (a, x, i) { return x.valor > p[a].valor ? i : a; }, 0); s.append(svg('text', { x: Math.min(W - 30, Math.max(30, X(k))), y: y(p[k].valor) - 8, 'text-anchor': 'middle', class: 'strong' }, curto(p[k].valor, r.unidade))); }
     s.append(svg('text', { x: m.l, y: H - 6 }, p[0].rotulo));
@@ -149,7 +149,7 @@
       if (v !== digitou) return;
       ops = l; sel = -1;
       $('options').replaceChildren.apply($('options'), l.map(function (x, i) {
-        var o = el('li', '', x.rotulo + (x.nivel === 'N3' ? ', estado' : '')); o.id = 'op' + i; o.setAttribute('role', 'option');
+        var o = el('li', '', x.rotulo + (x.nivel === 'N3' && x.rotulo === x.nome ? ' (estado)' : '')); o.id = 'op' + i; o.setAttribute('role', 'option');
         o.onpointerdown = function (e) { e.preventDefault(); }; o.onclick = function () { escolher(x); }; return o;
       }));
       $('options').hidden = !l.length; $('place').setAttribute('aria-expanded', String(!!l.length));

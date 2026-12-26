@@ -61,7 +61,7 @@ var IBGE = (function () {
   // ---------- Lugares ----------
   function estados() {
     return get('v1/localidades/estados?orderBy=nome').then(function (l) {
-      return l.map(function (e) { return { nivel: 'N3', id: e.id, nome: e.nome, uf: e.sigla, regiao: e.regiao.nome, rotulo: e.nome }; });
+      return l.map(function (e) { return { nivel: 'N3', id: e.id, nome: e.nome, uf: e.sigla, regiao: e.regiao.nome, rotulo: e.nome + (e.sigla === 'SP' || e.sigla === 'RJ' ? ' (estado)' : '') }; });
     });
   }
   function municipios() {
@@ -301,7 +301,7 @@ var IBGE = (function () {
   function lugarNaPergunta(pergunta) {
     return Promise.all([estados(), municipios()]).then(function (r) {
       var q = ' ' + norm(pergunta) + ' ', achados = [], livre = q;
-      var cidade = / (cidade|municipio) d[eoa] /.test(q);
+      var cidade = / (cidade|municipio) d[eoa] | capital /.test(q);
       r[0].concat(r[1]).map(function (x) { return { x: x, n: ' ' + norm(x.nome) + ' ' }; })
         .filter(function (c) {
           if (q.indexOf(c.n) < 0 || c.n.length < 6) return false;

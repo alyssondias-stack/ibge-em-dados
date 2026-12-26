@@ -74,6 +74,7 @@ test('perguntas chegam à skill e ao lugar certos', async () => {
     ['quantos habitantes tem a cidade de São Paulo', 'populacao', 3550308],
     ['População de São Paulo', 'populacao', 35],
     ['população de São Paulo SP', 'populacao', 3550308],
+    ['PIB de São Paulo capital', 'pib', 3550308],
     ['PIB do Pará', 'pib', 15],
     ['Qual o PIB para o Brasil?', 'pib', 1],
     ['População de Santa Maria no Rio Grande do Sul', 'populacao', 4316907],
