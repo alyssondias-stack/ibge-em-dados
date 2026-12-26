@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brasil em dados: consulta ao IBGE</title>
+<meta name="description" content="População, PIB, desemprego e inflação do Brasil, dos estados e dos municípios, direto da API do IBGE.">
+<meta name="theme-color" content="#0b3b3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b3b3a'/%3E%3Cpath d='M7 25V15h5v10zM14 25V7h5v18zM21 25v-7h5v7z' fill='%23ffc857'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>O que você quer saber sobre o Brasil?</h1>
+    <form id="ask">
+      <label for="q">Pergunte com suas palavras</label>
+      <div class="row"><input id="q" autocomplete="off" placeholder="Qual a população de Campinas?" enterkeyhint="search"><button>Consultar</button></div>
+    </form>
+    <div id="examples" aria-label="Exemplos de perguntas"></div>
+  </div>
+</header>
+<main class="wrap">
+  <section id="answer" aria-live="polite" hidden></section>
+
+  <section class="explore" aria-labelledby="h-map">
+    <div class="mapcol">
+      <h2 id="h-map">Compare os estados</h2>
+      <div class="seg" role="group" aria-label="Indicador do mapa">
+        <button type="button" data-m="populacao" aria-pressed="true">População</button>
+        <button type="button" data-m="pib" aria-pressed="false">PIB</button>
+        <button type="button" data-m="desemprego" aria-pressed="false">Desemprego</button>
+      </div>
+      <p id="maptip">Toque em um estado para ver os dados dele.</p>
+      <div id="map"></div>
+      <div id="legend"></div>
+      <details><summary>Ver em tabela</summary><div id="maptable"></div></details>
+    </div>
+    <div class="place">
+      <label for="place">Estado ou município</label>
+      <input id="place" role="combobox" aria-expanded="false" aria-controls="options" aria-autocomplete="list" autocomplete="off" placeholder="Digite um nome">
+      <ul id="options" role="listbox" hidden></ul>
+      <h2 id="placename">Brasil</h2>
+      <button type="button" id="tobrazil" hidden>Voltar ao Brasil</button>
+      <div id="sheet"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-ipca"><h2 id="h-ipca">Inflação no Brasil</h2><div id="ipca"></div></section>
+
+  <section class="tools">
+    <div><h2>Quantas pessoas têm o seu nome?</h2>
+      <form id="f-nomes"><label for="nome">Primeiro nome</label><div class="row"><input id="nome" autocomplete="off" placeholder="Helena"><button>Buscar nome</button></div></form><div id="r-nomes" aria-live="polite"></div></div>
+    <div><h2>Procure entre todas as tabelas</h2>
+      <form id="f-tabelas"><label for="tema">Assunto</label><div class="row"><input id="tema" autocomplete="off" placeholder="produção de café"><button>Buscar tabelas</button></div></form><div id="r-tabelas" aria-live="polite"></div></div>
+  </section>
+
+  <section aria-labelledby="h-news"><h2 id="h-news">Últimas notícias do IBGE</h2><div id="news"></div></section>
+</main>
+<footer><div class="wrap">
+  <p>Projeto pessoal de estudo, sem vínculo com o IBGE. Os dados são consultados na hora, na <a href="https://servicodados.ibge.gov.br/api/docs/">API do IBGE</a>. A caixa de perguntas reconhece palavras-chave e pode errar: confira o lugar e o período da resposta.</p>
+</div></footer>
+<noscript>Ative o JavaScript para consultar os dados.</noscript>
+<script src="js/ibge.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
