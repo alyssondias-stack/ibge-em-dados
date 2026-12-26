@@ -3,8 +3,10 @@ var IA = (function () {
   var API = 'https://generativelanguage.googleapis.com/v1beta/models/';
   var MODELOS = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.6-flash'], ESPERA = 9000, bom = 0, semNivel = {};
   var GUARDA = 'ibge-chat-chave', chave = '';
-  try { chave = sessionStorage.getItem(GUARDA) || ''; } catch (e) { /* sem armazenamento: a chave vale até sair da página */ }
-  function definir(v) { chave = v; try { if (v) sessionStorage.setItem(GUARDA, v); else sessionStorage.removeItem(GUARDA); } catch (e) { /* vale até sair da página */ } }
+  // A chave fica salva neste navegador, para não ser pedida de novo a cada aba.
+  function salvar(v) { try { if (v) localStorage.setItem(GUARDA, v); else localStorage.removeItem(GUARDA); sessionStorage.removeItem(GUARDA); return true; } catch (e) { return false; } }
+  try { chave = localStorage.getItem(GUARDA) || sessionStorage.getItem(GUARDA) || ''; if (chave) salvar(chave); } catch (e) { /* sem armazenamento: a chave vale até sair da página */ }
+  function definir(v) { chave = v; return salvar(v); }
 
   function pedir(caminho, corpo, sinal) {
     return fetch(API + caminho, { method: 'POST', signal: sinal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave }, body: JSON.stringify(corpo) }).then(function (r) {
@@ -68,6 +70,7 @@ var IA = (function () {
     return e.message;
   }
 
+  window.addEventListener('storage', function (e) { if (e.key === GUARDA) { chave = e.newValue || ''; window.dispatchEvent(new Event('chave')); } });
   return { temChave: function () { return !!chave; }, definir: definir, gerar: gerar, planejar: planejar, contar: contar, explicar: explicar,
     modelo: function () { return MODELOS[bom]; }, proximo: function () { if (bom + 1 >= MODELOS.length) return false; bom++; return true; } };
 })();

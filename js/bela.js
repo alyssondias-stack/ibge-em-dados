@@ -1,7 +1,7 @@
 // Bela Teste: recebe a pergunta, chama o Planejador, aciona o agente certo e escreve a resposta.
 (function () {
   var $ = function (id) { return document.getElementById(id); }, el = Sessao.el, seg = Sessao.seg, num = Sessao.num, MAX_VIAGENS = 6;
-  var atual = null, historico = [], rotaAntes = null, cancelar = null;
+  var trocando = false, atual = null, historico = [], rotaAntes = null, cancelar = null;
   function agente(s) { return Conhecimento.SKILLS[s] ? Conhecimento.AGENTES[Conhecimento.SKILLS[s].agente].nome : ''; }
   function agentes(l) { return l.map(agente).filter(function (x, i, t) { return x && t.indexOf(x) === i; }); }
   function etapa(reg, tipo, titulo, detalhe, ms, extra) { var x = Object.assign({ tipo: tipo, titulo: titulo, detalhe: detalhe || '', ms: Math.round(ms || 0) }, extra); reg.etapas.push(x); trilha(reg); return x; }
@@ -163,8 +163,8 @@
 
   // ---------- Tela ----------
   function estado() {
-    var on = IA.temChave(); $('config').hidden = on; $('esquecer').hidden = !on; $('nova').hidden = !Sessao.lista().length; $('examples').hidden = Sessao.lista().length > 0;
-    $('situacao').textContent = cancelar ? 'trabalhando na resposta' : on ? 'IA conectada' : 'sem IA, só com dados do IBGE'; $('situacao').className = cancelar ? 'ocupada' : on ? 'on' : ''; $('avatar').className = 'avatar' + (cancelar ? ' ocupada' : '');
+    var on = IA.temChave(); $('config').hidden = on && !trocando; $('cancelar-chave').hidden = !(on && trocando); $('trocar').hidden = $('remover').hidden = !on; $('nova').hidden = !Sessao.lista().length;
+    $('situacao').textContent = cancelar ? 'trabalhando na resposta' : on ? 'IA conectada' : 'sem chave, só com dados do IBGE'; $('situacao').className = cancelar ? 'ocupada' : on ? 'on' : ''; $('avatar').className = 'avatar' + (cancelar ? ' ocupada' : '');
     $('enviar').className = cancelar ? 'parar' : ''; $('enviar').setAttribute('aria-label', cancelar ? 'Parar resposta' : 'Enviar mensagem');
   }
   function rolar(no) { $('falas').scrollTop = no ? no.offsetTop - 16 : $('falas').scrollHeight; }
@@ -191,15 +191,31 @@
       if (e.chave || e.status === 401 || e.status === 403) { var k = el('button', '', 'Trocar a chave'); k.type = 'button'; k.onclick = trocar; o.append(k); } r.append(o);
     }).then(function () { cancelar = null; estado(); rolar(eu); });
   }
-  function trocar() { IA.definir(''); estado(); $('falas').append($('config')); rolar($('config')); $('chave').focus({ preventScroll: true }); }
-  $('f-chave').onsubmit = function (e) { e.preventDefault(); var v = $('chave').value.trim(); if (!v) return; IA.definir(v); $('chave').value = ''; estado(); $('q').focus({ preventScroll: true }); };
-  $('esquecer').onclick = trocar;
+  // A chave antiga só sai quando a nova for salva ou quando a pessoa pedir para remover.
+  function trocar() { trocando = true; estado(); rolar($('config')); $('chave').focus({ preventScroll: true }); }
+  // Espaço do chat: na tela larga fica ao lado da página; na estreita, por cima.
+  function largo() { return window.matchMedia('(min-width: 1080px)').matches; }
+  function mostrar(on, foco) {
+    $('chat').hidden = !on; $('abrir').hidden = on; $('abrir').setAttribute('aria-expanded', String(on)); document.body.classList.toggle('com-chat', on);
+    try { localStorage.setItem('bela-aberta', on ? '1' : '0'); } catch (e) { /* só lembra se puder */ }
+    if (on) { ajustar(); rolar(); } if (foco) (on ? $('q') : $('abrir')).focus({ preventScroll: true });
+  }
+  $('f-chave').onsubmit = function (e) { e.preventDefault(); var v = $('chave').value.trim(); if (!v) return; IA.definir(v); trocando = false; $('chave').value = ''; estado(); $('q').focus({ preventScroll: true }); };
+  $('trocar').onclick = trocar;
+  $('cancelar-chave').onclick = function () { trocando = false; $('chave').value = ''; estado(); };
+  $('remover').onclick = function () { trocando = false; IA.definir(''); estado(); rolar($('config')); };
+  window.addEventListener('chave', estado);
+  $('abrir').onclick = function () { mostrar(true, true); };
+  $('fechar').onclick = function () { mostrar(false, true); };
+  $('ampliar').onclick = function () { var g = document.body.classList.toggle('chat-grande'); this.setAttribute('aria-pressed', g); this.textContent = g ? 'Reduzir' : 'Ampliar'; };
+  $('chat').onkeydown = function (e) { if (e.key === 'Escape' && !largo()) mostrar(false, true); };
   $('nova').onclick = function () { if (cancelar) cancelar.abort(); historico = []; rotaAntes = null; Sessao.limpar(); $('conversa').replaceChildren(); cancelar = null; estado(); trilha(null); $('q').focus({ preventScroll: true }); };
   $('ask').onsubmit = function (e) { e.preventDefault(); if (cancelar) cancelar.abort(); else enviar($('q').value); };
   $('q').oninput = ajustar;
   $('q').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!cancelar) enviar(this.value); } };
-  ['Qual a população de Campinas?', 'Compare Campinas, Santos e Ribeirão Preto em população e PIB', 'O desemprego está caindo no Brasil?', 'Quanto a Bahia produz de cacau?'].forEach(function (x) { var b = el('button', '', x); b.type = 'button'; b.onclick = function () { enviar(x); }; $('examples').append(b); });
+  ['Qual a população de Campinas?', 'Compare Campinas, Santos e Ribeirão Preto em população e PIB', 'O desemprego está caindo no Brasil?', 'Quanto a Bahia produz de cacau?'].forEach(function (x) { var b = el('button', '', x); b.type = 'button'; b.onclick = function () { mostrar(true); enviar(x); }; $('examples').append(b); });
   // Ao voltar de outra página, a conversa continua aqui.
+  var aberta = largo(); try { if (largo() && localStorage.getItem('bela-aberta') === '0') aberta = false; } catch (e) { /* usa o padrão */ }
   estado(); trilha(Sessao.lista().filter(function (r) { return r.fim; }).pop() || null);
   Sessao.lista().forEach(function (reg) {
     if (!reg.fim) return; var r = el('div', 'ia'); $('conversa').append(el('div', 'eu', reg.pergunta), r);
@@ -208,6 +224,6 @@
     var t = el('div', 'texto'); t.append(markdown(reg.resposta || '')); r.append(t); if (reg.opcoes) opcoes(r, reg.pergunta, reg.opcoes); else rodape(r, reg);
     if (!reg.opcoes) { historico.push({ role: 'user', parts: [{ text: reg.pergunta }] }, { role: 'model', parts: [{ text: reg.resposta || 'Painel mostrado.' }] }); rotaAntes = { pergunta: reg.pergunta, skills: reg.skills, lugares: [], consultas: [] }; }
   });
-  if (Sessao.lista().length) rolar();
+  if (aberta) mostrar(true); else $('abrir').hidden = false;
   IBGE.municipios().catch(function () { /* será tentado de novo na pergunta */ });
 })();

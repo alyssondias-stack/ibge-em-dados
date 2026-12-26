@@ -25,7 +25,7 @@
   $('f-prova').onsubmit = function (e) {
     e.preventDefault();
     if (parar) { parar.abort(); return; }
-    if (!IA.temChave()) { $('andamento').textContent = 'Conecte a chave da IA na página inicial, nesta mesma aba, e volte aqui.'; return; }
+    if (!IA.temChave()) { $('andamento').textContent = 'Salve a chave da IA no chat da página inicial e volte aqui.'; return; }
     var por = $('quantas').value === 'todas' ? 3 : 1, casos = [], R = [], i = 0; for (var k = 0; k < por; k++) C.NOMES.forEach(function (n) { casos.push([C.SKILLS[n].exemplos[k], n]); });
     parar = new AbortController(); $('rodar').textContent = 'Parar'; $('resultado').replaceChildren();
     function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }

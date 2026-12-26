@@ -72,8 +72,19 @@ var IBGE = (function () {
       return l.map(function (e) { return { nivel: 'N3', id: e.id, nome: e.nome, uf: e.sigla, regiao: e.regiao.nome, rotulo: e.nome + (e.sigla === 'SP' || e.sigla === 'RJ' ? ' (estado)' : '') }; });
     });
   }
+  // A lista é grande (2 MB) e quase não muda: guarda só código e nome por 30 dias.
+  var baixando = null;
+  function listaMunicipios() {
+    if (baixando) return baixando;
+    var G = 'ibge-municipios', tem = null;
+    try { tem = JSON.parse(localStorage.getItem(G) || 'null'); } catch (e) { tem = null; }
+    if (tem && tem.l.length > 5000 && Date.now() - tem.t < 2592e6) baixando = Promise.resolve(tem.l.map(function (x) { return { 'municipio-id': x[0], 'municipio-nome': x[1] }; }));
+    else baixando = get('v1/localidades/municipios?view=nivelado').then(function (l) { try { localStorage.setItem(G, JSON.stringify({ t: Date.now(), l: l.map(function (m) { return [m['municipio-id'], m['municipio-nome']]; }) })); } catch (e) { /* segue sem guardar */ } return l; });
+    baixando.catch(function () { baixando = null; });
+    return baixando;
+  }
   function municipios() {
-    return Promise.all([get('v1/localidades/municipios?view=nivelado'), estados()]).then(function (r) {
+    return Promise.all([listaMunicipios(), estados()]).then(function (r) {
       var uf = {};
       r[1].forEach(function (e) { uf[e.id] = e; });
       return r[0].map(function (m) {
