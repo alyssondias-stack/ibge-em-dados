@@ -25,6 +25,7 @@ Você precisa do VS Code com GitHub Copilot e do Node.js 18 ou mais novo. Não h
 | `ibge-pib` | PIB |
 | `ibge-inflacao` | IPCA |
 | `ibge-desemprego` | Taxa de desemprego |
+| `ibge-agricultura` | Produção de lavouras |
 | `ibge-ranking` | Comparação entre lugares |
 | `ibge-nomes` | Nomes no Censo 2010 |
 | `ibge-noticias` | Notícias do IBGE |

@@ -24,6 +24,7 @@ Escolha a skill pelo assunto e siga as instruções dela.
 | PIB e economia de um lugar | `ibge-pib` |
 | Inflação e preços | `ibge-inflacao` |
 | Desemprego | `ibge-desemprego` |
+| Safra e produção de lavouras | `ibge-agricultura` |
 | Maiores, menores, comparação entre lugares | `ibge-ranking` |
 | Frequência de primeiros nomes | `ibge-nomes` |
 | Notícias e divulgações | `ibge-noticias` |

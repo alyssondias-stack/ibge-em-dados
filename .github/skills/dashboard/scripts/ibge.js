@@ -306,6 +306,38 @@ var IBGE = (function () {
     });
   }
 
+  // Produção agrícola: o produto é uma categoria da tabela 5457, não um título.
+  function produto(nome) {
+    return get('v3/agregados/5457/metadados').then(function (m) {
+      var c = m.classificacoes.filter(function (x) { return x.id === 782; })[0], q = ' ' + norm(nome).replace(/s\b/g, '') + ' ';
+      var a = c.categorias.filter(function (k) { return k.nome !== 'Total' && q.indexOf(' ' + norm(k.nome.replace(/[(*].*$/, '')).replace(/s\b/g, '') + ' ') > -1; });
+      a.sort(function (x, y) { return norm(y.nome.replace(/[(*].*$/, '')).length - norm(x.nome.replace(/[(*].*$/, '')).length || (/Total$/.test(y.nome) ? 1 : 0) - (/Total$/.test(x.nome) ? 1 : 0); });
+      if (!a.length) throw falha('Não encontrei "' + nome + '" entre as lavouras do IBGE. Exemplos: soja, milho, café, cacau, laranja.');
+      return { id: a[0].id, nome: a[0].nome.replace(/\*/g, '').replace(/ Total$/, ''), frutos: /\*/.test(a[0].nome) };
+    });
+  }
+  function agricultura(nome, entrada) {
+    return Promise.all([produto(nome), lugar(entrada)]).then(function (x) {
+      var k = x[0], l = x[1], un = k.frutos ? 'mil frutos' : 'toneladas';
+      return agregado(5457, '214|215', '-10', onde(l), '782[' + k.id + ']').then(function (r) {
+        var p = serie(r), v = serie(r, 1, null, 1000), u = ultimo(p, 'produção de ' + k.nome, l), w = v[v.length - 1];
+        return { skill: 'agricultura', titulo: 'Produção de ' + k.nome + ': ' + l.rotulo, local: l, unidade: un, pontos: p,
+          texto: l.rotulo + ' produziu ' + formatar(u.valor, un) + ' de ' + k.nome + ' em ' + u.rotulo + (w ? ', com valor de ' + formatar(w.valor, 'R$') : '') + '.',
+          nota: 'Produção das lavouras no ano. O valor é nominal, sem descontar a inflação.', fonte: fonte(5457, 'Produção Agrícola Municipal') };
+      });
+    });
+  }
+  function agriculturaRanking(nome) {
+    return Promise.all([produto(nome), estados()]).then(function (x) {
+      var k = x[0], un = k.frutos ? 'mil frutos' : 'toneladas', E = {}; x[1].forEach(function (e) { E[e.id] = e; });
+      return agregado(5457, 214, '-1', 'N3[all]', '782[' + k.id + ']').then(function (r) {
+        var ano, it = r[0].resultados[0].series.map(function (s) { ano = Object.keys(s.serie)[0]; return { nome: E[s.localidade.id].nome, local: E[s.localidade.id], valor: numero(s.serie[ano]) }; }).filter(function (i) { return i.valor > 0; }).sort(function (a, b) { return b.valor - a.valor; });
+        if (!it.length) throw falha('O IBGE não publicou a produção de ' + k.nome + ' por estado.');
+        return { skill: 'agricultura', lista: true, titulo: 'Maiores produtores de ' + k.nome, unidade: un, periodo: ano, total: it.length, itens: it, texto: it[0].nome + ' é o maior produtor: ' + formatar(it[0].valor, un) + ' em ' + ano + '.', nota: 'Produção das lavouras no ano.', fonte: fonte(5457, 'Produção Agrícola Municipal') };
+      });
+    });
+  }
+
   // ---------- Pergunta em português -> skill ----------
   function lugarNaPergunta(pergunta) {
     return Promise.all([estados(), municipios()]).then(function (r) {
@@ -412,7 +444,7 @@ var IBGE = (function () {
   function malha() { return get('v4/malhas/paises/BR?formato=application/vnd.geo+json&intrarregiao=UF&qualidade=minima'); }
 
   return { BRASIL: BRASIL, norm: norm, numero: numero, formatar: formatar, rotuloPeriodo: rotuloPeriodo, estados: estados, municipios: municipios, lugar: lugar, sugerir: sugerir,
-    populacao: populacao, censo: censo, pib: pib, inflacao: inflacao, desemprego: desemprego, ranking: ranking, localidades: localidades, nomes: nomes, noticias: noticias,
+    populacao: populacao, censo: censo, pib: pib, inflacao: inflacao, desemprego: desemprego, agricultura: agricultura, agriculturaRanking: agriculturaRanking, ranking: ranking, localidades: localidades, nomes: nomes, noticias: noticias,
     tabelas: tabelas, metadados: metadados, agregado: agregado, lugares: lugares, observar: function (fn) { observador = fn; }, intencao: intencao, perguntar: perguntar, malha: malha };
 })();
 if (typeof module !== 'undefined') module.exports = IBGE;

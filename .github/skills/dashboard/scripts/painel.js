@@ -4,7 +4,7 @@ var Painel = (function () {
   var CORES = ['#00836f', '#dd6326', '#5b50c8', '#c79200', '#c2417f', '#2b8fd0'];
   var RAMPA = ['#cbe5dc', '#90c5b4', '#52998a', '#1f7065', '#0b4643'];
   var TIPOS = ['indicadores', 'linhas', 'barras', 'barras_empilhadas', 'dispersao', 'mapa', 'tabela', 'texto'];
-  var BUSCAS = ['populacao', 'area', 'densidade', 'populacao_censo', 'pib', 'pib_por_habitante', 'inflacao', 'desemprego'];
+  var BUSCAS = ['populacao', 'area', 'densidade', 'populacao_censo', 'pib', 'pib_por_habitante', 'inflacao', 'desemprego', 'agricultura'];
   var MAX_SERIES = 6, MAX_BLOCOS = 8, MAX_BARRAS = 30;
 
   // ---------- Formatação ----------
@@ -80,6 +80,7 @@ var Painel = (function () {
   function uma(c, varias) {
     var I = IBGE;
     if (c.busca === 'inflacao') return I.inflacao().then(function (r) { return { r: r, un: '%', nome: 'IPCA em 12 meses', medida: 'Inflação (12 meses)' }; });
+    if (c.busca === 'agricultura') return I.agricultura(c.produto, c.lugar).then(function (r) { return { r: r, un: r.unidade, nome: r.local.rotulo, medida: r.titulo.replace(/: .*$/, '') }; });
     if (c.busca === 'area' || c.busca === 'densidade' || c.busca === 'populacao_censo') return I.censo(c.lugar).then(function (r) {
       var i = { populacao_censo: 0, area: 1, densidade: 2 }[c.busca];
       return { r: Object.assign({}, r, { pontos: [{ periodo: '2022', rotulo: '2022', valor: r.itens[i].valor }] }), un: r.itens[i].unidade, nome: r.local.rotulo, medida: ['População (Censo)', 'Área', 'Densidade'][i] };

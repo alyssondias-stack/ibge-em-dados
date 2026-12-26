@@ -38,7 +38,10 @@ const CASOS = [
   ['Quantas pessoas se chamam Helena?', ['ibge-nomes'], [], false],
   ['notícias sobre desemprego', ['ibge-noticias'], [], false],
   ['tabelas sobre café', ['ibge-tabelas'], [], false],
-  ['Quanto a Bahia produz de cacau?', ['ibge-tabelas'], ['Bahia'], false],
+  ['Quanto a Bahia produz de cacau?', ['ibge-agricultura'], ['Bahia'], false],
+  ['Qual estado mais produz soja?', ['ibge-agricultura'], [], false],
+  ['evolução da produção de café em Minas Gerais', ['ibge-agricultura'], ['Minas Gerais'], true],
+  ['Qual o consumo de café?', ['ibge-tabelas'], [], false],
   ['O que o IPCA mede?', [I], [], false],
   ['Faça um panorama de Curitiba', [P, C, G, D], ['Curitiba (PR)'], true],
   ['gráfico da população de Santos', [P], ['Santos (SP)'], true],
@@ -63,6 +66,11 @@ test('continuações mantêm o assunto ou o lugar', async () => {
   assert.deepEqual([c.skills, c.lugares[0].nome], [[G], 'Santos']);
   const d = await S.rotear('mostra em gráfico', c);
   assert.deepEqual([d.skills, d.lugares[0].nome, d.painel.blocos[0].tipo], [[G], 'Santos', 'linhas']);
+});
+test('assunto novo não herda a skill da conversa anterior', async () => {
+  const a = await S.rotear('Como está a inflação?');
+  assert.deepEqual((await S.rotear('Quanto a Bahia produz de cacau?', a)).skills, ['ibge-agricultura']);
+  assert.deepEqual((await S.rotear('Quantos leitos de hospital tem a Bahia?', a)).skills, ['ibge-tabelas']);
 });
 test('só as funções da skill escolhida vão para a IA', () => {
   assert.deepEqual(S.funcoes([P]).map((f) => f.name), ['populacao', 'abrir_skill']);

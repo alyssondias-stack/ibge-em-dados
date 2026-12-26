@@ -23,6 +23,8 @@ var Skills = (function () {
     'ibge-desemprego': { busca: 'desemprego', medida: 'Desemprego', fn: [fn('desemprego', 'Taxa de desemprego do Brasil ou de um estado.', { lugar: LUGAR })],
       cuidado: 'Não há taxa por município: o valor é do estado, e isso precisa ser dito. A diferença entre duas taxas é em pontos percentuais. No Brasil o período é um trimestre móvel; nos estados, um trimestre do ano.',
       curto: 'Não há taxa por município: valor do estado, precisa ser dito. diferença entre duas taxas em pontos percentuais. Brasil: trimestre móvel; estados: trimestre do ano.' },
+    'ibge-agricultura': { busca: 'agricultura', medida: 'Produção agrícola', fn: [fn('agricultura', 'Quantidade e valor produzidos de uma lavoura, por ano.', { produto: { type: 'STRING', description: 'Ex.: cacau' }, lugar: LUGAR }, ['produto']), fn('agricultura_ranking', 'Estados que mais produzem uma lavoura.', { produto: T }, ['produto'])],
+      cuidado: 'São dados da Produção Agrícola Municipal: produção no ano, não consumo nem exportação. O valor é nominal. Informe o ano.' },
     'ibge-ranking': { fn: [fn('ranking', 'Ordena estados ou municípios por uma medida.', { medida: { type: 'STRING', enum: ['populacao', 'pib', 'desemprego'] }, lugar: { type: 'STRING', description: 'Estado, para comparar os municípios dele.' }, municipios: { type: 'BOOLEAN' }, menores: { type: 'BOOLEAN' }, limite: { type: 'INTEGER' } }, ['medida'])],
       cuidado: 'PIB alto não significa população rica: ele não é por habitante.' },
     'ibge-localidades': { fn: [fn('localidades', 'Municípios de um estado, ou código, estado e região de um município.', { lugar: LUGAR })], cuidado: 'Não liste mais de dez municípios sem o usuário pedir: informe o total.' },
@@ -31,8 +33,8 @@ var Skills = (function () {
       curto: 'Cite título e data, use somente link recebido.' },
     'ibge-tabelas': { fn: [fn('buscar_tabelas', 'Procura tabelas do SIDRA por palavras do título.', { assunto: T }, ['assunto']), fn('detalhes_tabela', 'Variáveis, períodos e classificações de uma tabela.', { id: { type: 'INTEGER' } }, ['id']),
       fn('consultar_tabela', 'Valores de uma tabela do SIDRA.', { id: { type: 'INTEGER' }, variavel: T, lugar: LUGAR, periodos: { type: 'STRING', description: 'Ex.: -6' }, classificacao: { type: 'STRING', description: 'Ex.: 81[2713]' } }, ['id', 'variavel'])],
-      cuidado: 'Siga a ordem: buscar_tabelas, detalhes_tabela, consultar_tabela. Nos valores, "-" é zero; "..", "..." e "X" são ausência de dado. Confira a unidade, que pode ser mil reais ou mil pessoas.',
-      curto: 'Siga ordem: buscar_tabelas, detalhes_tabela, consultar_tabela. "-" é zero; "..", "..." e "X" são ausência de dado. Confira unidade, pode ser mil reais ou mil pessoas.' }
+      cuidado: 'Siga a ordem: buscar_tabelas, detalhes_tabela, consultar_tabela. Produto, sexo e idade costumam ser classificação, não título: procure pelo tema geral. Nos valores, "-" é zero; "..", "..." e "X" são ausência de dado. Confira a unidade, que pode ser mil reais ou mil pessoas.',
+      curto: 'Siga ordem: buscar_tabelas, detalhes_tabela, consultar_tabela. Produto, sexo e idade costumam ser classificação, não título: procure pelo tema geral. "-" é zero; "..", "..." e "X" são ausência de dado. Confira unidade, pode ser mil reais ou mil pessoas.' }
   };
   var NOMES = Object.keys(LISTA);
   var ABRIR = fn('abrir_skill', 'Libera outra busca, se a que você tem não responder. ibge-tabelas cobre qualquer outro tema.', { nomes: { type: 'ARRAY', items: { type: 'STRING', enum: NOMES } } }, ['nomes']);
@@ -49,6 +51,7 @@ var Skills = (function () {
   var MEDIDAS = [['ibge-pib', /\bpib\b|economia|produto interno|riqueza|\bmais ric/], ['ibge-inflacao', /inflacao|\bipca\b|\bprecos?\b|custo de vida/], ['ibge-desemprego', /desempreg|desocupa|\bemprego/],
     ['ibge-censo', /densidade|\barea\b|tamanho|extensao|territorio|quilometro|\bkm\b|\bcenso\b/], ['ibge-populacao', /popula|habitante|\bpessoas\b|morador|\bmoram?\b|\bgente\b|populos/]];
 
+  var LAVOURA = /\b(acai|algodao|alho|amendoim|arroz|aveia|banana|batata|borracha|cacau|cafe|caju|cana|castanha|cebola|coco|dende|feijao|fumo|goiaba|guarana|laranja|limao|maca|mamao|mandioca|manga|maracuja|melancia|melao|milho|pimenta|soja|sorgo|tangerina|tomate|trigo|uva|abacaxi|abacate)s?\b/;
   // Decide: quais skills, quais lugares, o que consultar já e se cabe painel.
   function rotear(pergunta, antes) {
     var q = IBGE.norm(pergunta), tem = function (re) { return re.test(q); }, motivo = [];
@@ -81,11 +84,21 @@ var Skills = (function () {
     return IBGE.lugares(pergunta).then(function (l) {
       r.lugares = l.lista;
       if (l.ambiguo) { r.ambiguo = l.ambiguo; motivo.push('há mais de um lugar com esse nome'); if (!r.skills.length) r.skills = antes && antes.skills.length ? antes.skills.slice() : ['ibge-populacao']; return r; }
+      var lav = q.match(LAVOURA);
+      if (lav && tem(/produ|safra|colhe|colheita|plant|lavoura|cultiv|agric/)) {
+        r.skills = ['ibge-agricultura']; r.serie = tempo || pediu || /\b(19|20)\d{2}\b/.test(pergunta); motivo.push('produção de lavoura: ' + lav[1]);
+        if (!r.lugares.length && tem(/\bmaior|\bmais produz|\branking\b|\bquais estados\b|\bqual estado\b|\bquem mais\b/)) { r.consultas = [{ fn: 'agricultura_ranking', args: { produto: lav[0] } }]; return r; }
+        if (!r.lugares.length) r.lugares = [IBGE.BRASIL];
+        r.consultas = r.lugares.slice(0, 6).map(function (x) { return { fn: 'agricultura', args: { produto: lav[0], lugar: x } }; });
+        if (r.lugares.length >= 3 || tempo || pediu) r.painel = { titulo: 'Produção de ' + lav[0], blocos: [{ tipo: tempo || r.lugares.length === 1 ? 'linhas' : 'barras', titulo: 'Quantidade produzida' + (tempo || r.lugares.length === 1 ? ' por ano' : ''), consultas: r.consultas.map(function (c) { return { busca: 'agricultura', produto: lav[0], lugar: c.args.lugar }; }) }] };
+        return r;
+      }
       var rk = tem(/\b(maior|menor)(es)?\b|\branking\b|\bmais (populos|ric|pobre)|\bmenos populos|\btop \d+/) && r.lugares.length < 2;
       if (tem(/quant[oa]s (municipio|cidade|estado)|quais (sao )?(os |as )?(municipio|cidade|estado)s?\b|\bcodigo\b|\b(onde|estado) fica\b|em que estado/) && !rk) { r.skills = ['ibge-localidades']; motivo.push('pergunta sobre municípios, estados ou códigos'); r.consultas = [{ fn: 'localidades', args: { lugar: r.lugares[0] } }]; return r; }
 
       // Continuação: "e Santos?", "e o PIB?", "mostra em gráfico".
-      var solta = q.split(' ').length <= 7 || pediu;
+      var semLugar = l.lista.reduce(function (t, x) { return t.replace(IBGE.norm(x.nome), ' '); }, q).split(' ').filter(function (x) { return x && !/^(e|o|a|os|as|em|de|do|da|no|na|agora|qual|quanto|como|ta|esta|fica|la|la)$/.test(x); });
+      var solta = pediu || /^(e|mas|agora)\b/.test(q) && semLugar.length <= 3 || semLugar.length <= 1;
       if (antes && solta && !rk) {
         if (!r.skills.length && (r.lugares.length || pediu || tempo) && antes.skills.length) { r.skills = antes.skills.slice(); motivo.push('continua o assunto anterior'); }
         if (!r.lugares.length && r.skills.length && antes.lugares.length && !tem(/\bbrasil\b/)) { r.lugares = antes.lugares.slice(); r.duplo = antes.duplo; motivo.push('mantém o lugar anterior'); }

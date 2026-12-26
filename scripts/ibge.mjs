@@ -13,6 +13,7 @@ const AJUDA = `Uso: node scripts/ibge.mjs COMANDO [valor] [opções]
   pib         [lugar]              PIB dos últimos 10 anos disponíveis
   inflacao                         IPCA do Brasil
   desemprego  [lugar]              Brasil ou estado
+  agricultura PRODUTO [--local lugar] produção de uma lavoura por ano; com --ranking, estados que mais produzem
   ranking     populacao|pib|desemprego [--local UF] [--municipios] [--menores] [--limite 10]
   nomes       NOME [--local lugar] frequência no Censo 2010
   noticias    [assunto] [--limite 5]
@@ -29,7 +30,7 @@ const op = {}, livres = [];
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i++) {
   if (!args[i].startsWith('--')) livres.push(args[i]);
-  else if (['--municipios', '--menores', '--completo'].includes(args[i])) op[args[i].slice(2)] = true;
+  else if (['--municipios', '--menores', '--completo', '--ranking'].includes(args[i])) op[args[i].slice(2)] = true;
   else op[args[i].slice(2)] = args[++i];
 }
 const [comando, ...resto] = livres;
@@ -43,6 +44,7 @@ const COMANDOS = {
   pib: () => IBGE.pib(valor),
   inflacao: () => IBGE.inflacao(),
   desemprego: () => IBGE.desemprego(valor),
+  agricultura: () => (op.ranking ? IBGE.agriculturaRanking(valor) : IBGE.agricultura(valor, op.local)),
   ranking: () => IBGE.ranking(valor || 'populacao', { local: op.local, municipios: op.municipios, menores: op.menores, limite: limite || 10 }),
   nomes: () => IBGE.nomes(valor, op.local),
   noticias: () => IBGE.noticias(valor, limite),

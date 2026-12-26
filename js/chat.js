@@ -1,6 +1,6 @@
 (function () {
   var API = 'https://generativelanguage.googleapis.com/v1beta/models/';
-  var MODELOS = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-flash-lite-latest'], bom = 0, semNivel = {};
+  var MODELOS = ['gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-3.6-flash'], ESPERA = 9000, bom = 0, semNivel = {};
   var MAX_VIAGENS = 6, GUARDA = 'ibge-chat-chave';
   var $ = function (id) { return document.getElementById(id); };
   function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; }
@@ -34,9 +34,10 @@
       pib_por_habitante: function () { return Painel.medir({ busca: 'pib_por_habitante', lugar: a.lugar }).then(function (x) { return 'PIB por habitante, ' + x.nome + ': ' + valores(x.r.pontos, 'R$', tudo) + ' [' + x.r.fonte.nome + ']'; }); },
       inflacao: function () { return ir(IBGE.inflacao()); }, desemprego: function () { return ir(IBGE.desemprego(a.lugar, { trimestral: a.trimestral })); },
       ranking: function () { return ir(IBGE.ranking(a.medida, { local: a.lugar, municipios: a.municipios, menores: a.menores, limite: Math.min(a.limite || 10, 30) })); },
+      agricultura: function () { return ir(IBGE.agricultura(a.produto, a.lugar)); }, agricultura_ranking: function () { return ir(IBGE.agriculturaRanking(a.produto)); },
       localidades: function () { return ir(IBGE.localidades(a.lugar)); }, nomes: function () { return ir(IBGE.nomes(a.nome, a.lugar)); },
       noticias: function () { return ir(IBGE.noticias(a.assunto, 5)); }, buscar_tabelas: function () { return ir(IBGE.tabelas(a.assunto, 12)); },
-      detalhes_tabela: function () { return IBGE.metadados(a.id).then(function (m) { return JSON.stringify(m).slice(0, 9000); }); },
+      detalhes_tabela: function () { return IBGE.metadados(a.id).then(function (m) { return m.id + ': ' + m.nome + '\nPeríodos: ' + m.periodicidade.inicio + ' a ' + m.periodicidade.fim + '\nVariáveis: ' + m.variaveis.slice(0, 25).map(function (v) { return v.id + '=' + v.nome + ' (' + v.unidade + ')'; }).join('; ') + '\nClassificações: ' + m.classificacoes.map(function (c) { return c.id + '=' + c.nome + ' [' + c.categorias.map(function (k) { return k.id + '=' + k.nome; }).join('; ') + ']'; }).join('\n'); }).then(function (t) { return t.slice(0, 7000); }); },
       consultar_tabela: function () { return IBGE.lugar(a.lugar).then(function (l) { return IBGE.agregado(Number(a.id), a.variavel, a.periodos || '-6', l.nivel + '[' + l.id + ']', a.classificacao); }).then(function (r) {
         return r.map(function (v) { return v.variavel + ' (' + v.unidade + '): ' + v.resultados.slice(0, 30).map(function (x) { return x.classificacoes.map(function (c) { return Object.values(c.categoria).join('/'); }).join(', ') + ' ' + x.series.map(function (s) { return s.localidade.nome + ' ' + JSON.stringify(s.serie); }).join(' '); }).join(' | '); }).join('\n').slice(0, 9000) + ' [IBGE, SIDRA, tabela ' + a.id + ']'; }); }
     };
@@ -55,20 +56,26 @@
     });
   }
   // Recebe a resposta aos poucos, para o texto aparecer assim que começa a ser escrito.
+  // Se o modelo não começar a responder no prazo, desiste e passa para o próximo.
   function gerar(modelo, sistema, conteudo, funcoes, sinal, aoTexto) {
+    var c = new AbortController(), lento = false, repassa = function () { c.abort(); }, t = modelo === MODELOS[MODELOS.length - 1] ? null : setTimeout(function () { lento = true; c.abort(); }, ESPERA);
+    sinal.addEventListener('abort', repassa);
+    return receber(modelo, sistema, conteudo, funcoes, c.signal, aoTexto, function () { clearTimeout(t); }).catch(function (e) { if (lento && !sinal.aborted) { e = new Error('Demorou mais de ' + ESPERA / 1000 + ' s para começar.'); e.status = 503; } throw e; }).finally(function () { clearTimeout(t); sinal.removeEventListener('abort', repassa); });
+  }
+  function receber(modelo, sistema, conteudo, funcoes, sinal, aoTexto, comecou) {
     var corpo = { systemInstruction: { parts: [{ text: sistema }] }, contents: conteudo, tools: [{ functionDeclarations: funcoes }] };
     if (!semNivel[modelo]) corpo.generationConfig = { thinkingConfig: { thinkingLevel: 'low' } };
     return pedir(modelo + ':streamGenerateContent?alt=sse', corpo, sinal).then(function (r) {
       var leitor = r.body.getReader(), dec = new TextDecoder(), resto = '', partes = [], uso = {}, texto = '';
       function linha(l) {
         if (l.indexOf('data:') !== 0) return;
-        var j = JSON.parse(l.slice(5)); if (j.usageMetadata) uso = j.usageMetadata;
+        comecou(); var j = JSON.parse(l.slice(5)); if (j.usageMetadata) uso = j.usageMetadata;
         var c = j.candidates && j.candidates[0] && j.candidates[0].content;
         ((c && c.parts) || []).forEach(function (p) { partes.push(p); if (p.text && !p.thought) { texto += p.text; aoTexto(texto); } });
       }
       function ler() { return leitor.read().then(function (x) { resto += x.done ? dec.decode() + '\n' : dec.decode(x.value, { stream: true }); var L = resto.split(/\r?\n/); resto = L.pop(); L.forEach(linha); return x.done ? { partes: partes, uso: uso, texto: texto } : ler(); }); }
       return ler();
-    }).catch(function (e) { if (e.status === 400 && /thinking/i.test(e.message) && !semNivel[modelo]) { semNivel[modelo] = 1; return gerar(modelo, sistema, conteudo, funcoes, sinal, aoTexto); } throw e; });
+    }).catch(function (e) { if (e.status === 400 && /thinking/i.test(e.message) && !semNivel[modelo]) { semNivel[modelo] = 1; return receber(modelo, sistema, conteudo, funcoes, sinal, aoTexto, comecou); } throw e; });
   }
 
   function responder(texto, tela, sinal) {
@@ -87,7 +94,7 @@
       parar();
       if (rota.ambiguo) return { texto: 'Há ' + rota.ambiguo.length + ' municípios chamados ' + rota.ambiguo[0].nome + '. Qual deles?', opcoes: rota.ambiguo };
       sistema = Skills.instrucao(rota.skills) + '\nHoje: ' + new Date().toLocaleDateString('pt-BR') + '.';
-      var fala = texto + (dados ? '\n\nDADOS (IBGE):\n' + dados : '') + (rota.duplo ? '\nO nome é de estado e de cidade: informe os dois valores.' : '') + (rota.painel ? '\nPAINEL NA TELA.' : '');
+      var fala = texto + (dados ? '\n\nDADOS (IBGE):\n' + dados : '') + (rota.duplo ? '\nO nome é de estado e de cidade: informe os dois valores.' : '') + (rota.painel ? '\nPAINEL NA TELA com esses valores: escreva só a conclusão, em uma frase, sem listar números.' : '');
       var liberadas = rota.skills.slice(), completas = !rota.consultas.length || rota.falhou, msgs = historico.slice(-6).concat({ role: 'user', parts: [{ text: fala }] });
       reg.medir = { pergunta: texto, fala: fala, historico: historico.slice(-6), skills: rota.skills.slice(), completas: completas };
       tela.aviso('Escrevendo a resposta…');
@@ -107,7 +114,7 @@
             return res.then(function (v) { var fr = { name: c.name, response: { resultado: v } }; if (c.id) fr.id = c.id; return { functionResponse: fr }; });
           })).then(function (ps) { parar(); msgs.push({ role: 'user', parts: ps }); return viagem(i + 1); });
         }).catch(function (e) {
-          if ([404, 429, 500, 503].indexOf(e.status) > -1 && m === bom && m + 1 < MODELOS.length && msgs.length === historico.slice(-6).length + 1) { etapa(reg, 'erro', 'Modelo indisponível: ' + MODELOS[m], 'Erro ' + e.status + '. Trocando para ' + MODELOS[m + 1] + '.', performance.now() - t); bom = m + 1; return viagem(i); }
+          if ([404, 429, 500, 503].indexOf(e.status) > -1 && m === bom && m + 1 < MODELOS.length && msgs.length === historico.slice(-6).length + 1) { etapa(reg, 'erro', 'Modelo indisponível: ' + MODELOS[m], (e.status === 503 ? e.message : 'Erro ' + e.status + '.') + ' Trocando para ' + MODELOS[m + 1] + '.', performance.now() - t); bom = m + 1; return viagem(i); }
           throw e;
         });
       }
