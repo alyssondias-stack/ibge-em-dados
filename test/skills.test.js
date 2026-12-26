@@ -72,6 +72,21 @@ test('assunto novo não herda a skill da conversa anterior', async () => {
   assert.deepEqual((await S.rotear('Quanto a Bahia produz de cacau?', a)).skills, ['ibge-agricultura']);
   assert.deepEqual((await S.rotear('Quantos leitos de hospital tem a Bahia?', a)).skills, ['ibge-tabelas']);
 });
+test('o plano do Planejador vale mesmo quando a regra não reconhece o assunto', async () => {
+  const d = await S.rotear('Como está a carteira assinada na Bahia?', null, { skills: [D] });
+  assert.deepEqual([d.skills, d.consultas[0].fn, d.consultas[0].args.lugar.nome], [[D], 'desemprego', 'Bahia']);
+  const n = await S.rotear('Existem muitas Helenas?', null, { skills: ['ibge-nomes'], nome: 'Helena' });
+  assert.deepEqual([n.consultas[0].fn, n.consultas[0].args.nome], ['nomes', 'Helena']);
+  const x = await S.rotear('e lá?', null, { skills: [P], lugares: ['Atlântida'] });
+  assert.deepEqual(x.naoAchou, ['Atlântida']);
+  assert.equal((await S.rotear('Compare o emprego de Curitiba, Santos e Salvador', null, { skills: [D] })).consultas.length, 3);
+});
+test('os exemplos da base chegam à skill certa também pela regra', async () => {
+  const C = require('../js/conhecimento.js'); const erros = [];
+  for (const n of C.NOMES) for (const q of C.SKILLS[n].exemplos) { const r = await S.rotear(q, null); if (!S.concordam(r.skills, [n])) erros.push(`${q} -> ${r.skills}`); }
+  console.log('regra sozinha errou:', erros);
+  assert.ok(erros.length <= 6, erros.join('\n'));
+});
 test('só as funções da skill escolhida vão para a IA', () => {
   assert.deepEqual(S.funcoes([P]).map((f) => f.name), ['populacao', 'abrir_skill']);
   assert.ok(S.instrucao([P]).length < S.instrucao([P], true).length);

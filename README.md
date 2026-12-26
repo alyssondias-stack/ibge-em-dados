@@ -1,9 +1,9 @@
-# Brasil em dados
+# Bela Teste: pergunte sobre o Brasil
 
 Consulta aos dados do IBGE de duas formas, com as mesmas buscas por trás:
 
-- **Site:** [mapa e indicadores](https://alyssondias-stack.github.io/ibge-em-dados/) e [chat com IA](https://alyssondias-stack.github.io/ibge-em-dados/chat.html).
-- **Agente para VS Code:** o agente `ibge`, com uma skill para cada tipo de busca.
+- **Site:** [Bela Teste](https://alyssondias-stack.github.io/ibge-em-dados/), com mapa de skills, logs e economia de tokens.
+- **Agentes para VS Code:** `bela-teste`, `planejador-ibge` e cinco especialistas, com uma skill para cada busca.
 
 Projeto pessoal de estudo, sem vínculo com o IBGE.
 
@@ -13,7 +13,7 @@ Você precisa do VS Code com GitHub Copilot e do Node.js 18 ou mais novo. Não h
 
 1. Baixe o projeto em **Code > Download ZIP** e extraia.
 2. No VS Code, abra a pasta extraída (a que contém `index.html`) e confirme que confia nela.
-3. No chat, escolha o agente **ibge** e pergunte: "Quais são as 5 maiores cidades de Minas Gerais?"
+3. No chat, escolha o agente **bela-teste** e pergunte: "Quais são as 5 maiores cidades de Minas Gerais?"
 
 ## Skills
 
@@ -36,15 +36,14 @@ Você precisa do VS Code com GitHub Copilot e do Node.js 18 ou mais novo. Não h
 
 ## Estrutura
 
-- `js/ibge.js`: as buscas, usadas pelo site e pelo agente
-- `scripts/ibge.mjs`: linha de comando chamada pelas skills
-- `.github/agents` e `.github/skills`: o agente e as skills
-- `index.html`, `js/site.js`, `styles.css`: mapa e indicadores
-- `chat.html`, `js/chat.js`: chat com IA, logs e economia de tokens
-- `js/skills.js`: escolhe as skills certas para cada pergunta
-- `compressor.html`: teste do LLMLingua-2 no navegador
+- `js/conhecimento.js`: base de conhecimento, agentes e prompt do Planejador. **É a fonte única.**
+- `conhecimento/`: a base em texto, gerada por `node scripts/gerar-base.mjs`
+- `js/skills.js`: regra que sugere a skill e monta as consultas
+- `js/ibge.js`: consultas ao IBGE; `js/painel.js`: painéis
+- `js/ia.js`: Gemini e Planejador; `js/bela.js`: conversa da página inicial
+- `skills.html`, `logs.html`, `economia.html`: mapa e prova, passos e tokens
+- `.github/agents` e `.github/skills`: agentes e skills do VS Code
 - `js/antes.js`: formato antigo do chat, só para comparar tokens
-- `js/painel.js`, `painel.css`: motor dos dashboards, com cópia dentro da skill
 
 ## Testes
 
@@ -56,6 +55,6 @@ Ao mudar `js/ibge.js`, `js/painel.js` ou `painel.css`, copie o arquivo para `.gi
 
 O chat usa o Gemini com a chave de quem está conversando. A chave fica só na aba do navegador e é enviada apenas ao Google. **Nunca coloque uma chave no código:** este repositório é público.
 
-O site escolhe a skill, consulta o IBGE e só então chama a IA, com os dados prontos. Os painéis são montados pelo site, sem passar pela IA. Ela pode errar na interpretação.
+O Planejador lê a base de conhecimento e escolhe o agente. O site consulta o IBGE com a skill escolhida e entrega os dados prontos à Bela Teste. Os painéis são montados pelo site, sem passar pela IA. Ela pode errar na interpretação.
 
-A caixa de perguntas da página inicial não usa IA: ela reconhece palavras-chave.
+Sem a chave, a página inicial responde com os dados do IBGE, usando só a regra do site.

@@ -3,29 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brasil em dados: consulta ao IBGE</title>
-<meta name="description" content="População, PIB, desemprego e inflação do Brasil, dos estados e dos municípios, direto da API do IBGE.">
+<title>Bela Teste: pergunte sobre o Brasil</title>
+<meta name="description" content="Assistente que consulta o IBGE: população, PIB, desemprego, inflação, lavouras e mais.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self' https://servicodados.ibge.gov.br https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0b3b3a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b3b3a'/%3E%3Cpath d='M7 25V15h5v10zM14 25V7h5v18zM21 25v-7h5v7z' fill='%23ffc857'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="painel.css?v=4">
 </head>
 <body>
+<nav class="topo" aria-label="Páginas"><div class="wrap"><a class="marca" href="./">Bela Teste</a><a href="./" aria-current="page">Início</a><a href="skills.html">Mapa de skills</a><a href="logs.html">Logs</a><a href="economia.html">Economia de tokens</a></div></nav>
 <header>
   <div class="wrap">
     <h1>O que você quer saber sobre o Brasil?</h1>
-    <form id="ask">
-      <label for="q">Pergunte com suas palavras</label>
-      <div class="row"><input id="q" autocomplete="off" placeholder="Qual a população de Campinas?" enterkeyhint="search"><button>Consultar</button></div>
-    </form>
+    <div id="abertura"><form id="ask">
+      <label for="q">Pergunte para a Bela Teste</label>
+      <div class="row"><input id="q" autocomplete="off" maxlength="600" placeholder="Qual a população de Campinas?" enterkeyhint="send"><button id="enviar">Perguntar</button></div>
+    </form></div>
     <div id="examples" aria-label="Exemplos de perguntas"></div>
-    <a class="cta" href="chat.html">Quer comparar ou se aprofundar? Converse com a IA</a>
   </div>
 </header>
 <main class="wrap">
-  <section id="answer" aria-live="polite" hidden></section>
+  <section id="conversa-sec" aria-label="Conversa com a Bela Teste" hidden>
+    <div id="conversa"></div>
+    <div id="continua"></div>
+    <button type="button" id="nova" class="link" hidden>Começar nova conversa</button>
+    <p id="anuncio" class="so-leitor" role="status"></p>
+  </section>
+  <section id="ligacao" aria-label="Conexão com a IA">
+    <div id="config">
+      <h2>Conecte a IA</h2>
+      <p>A Bela Teste usa o Gemini, do Google. Crie uma chave no <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> e cole abaixo. <span id="dica-ia"></span></p>
+      <form id="f-chave"><label for="chave">Chave da API do Gemini</label><div class="row"><input id="chave" type="password" autocomplete="off" spellcheck="false"><button>Usar esta chave</button></div></form>
+      <p class="note">A chave fica só nesta aba e some quando você a fecha. Ela é enviada apenas ao Google. No plano gratuito, o Google pode usar as conversas para melhorar os produtos dele: não escreva dados pessoais nem da sua empresa.</p>
+    </div>
+    <p id="ligada" hidden>IA conectada nesta aba. <button type="button" id="esquecer" class="link">Esquecer a chave</button></p>
+  </section>
 
   <section class="explore" aria-labelledby="h-map">
     <div class="mapcol">
@@ -61,11 +76,16 @@
 
   <section aria-labelledby="h-news"><h2 id="h-news">Últimas notícias do IBGE</h2><div id="news"></div></section>
 </main>
-<footer><div class="wrap">
-  <p>Projeto pessoal de estudo, sem vínculo com o IBGE. Os dados são consultados na hora, na <a href="https://servicodados.ibge.gov.br/api/docs/">API do IBGE</a>. A caixa de perguntas reconhece palavras-chave e pode errar: confira o lugar e o período da resposta.</p>
-</div></footer>
-<noscript>Ative o JavaScript para consultar os dados.</noscript>
-<script src="js/ibge.js"></script>
-<script src="js/site.js"></script>
+<footer><div class="wrap"><p>Projeto pessoal de estudo, sem vínculo com o IBGE. Dados consultados na hora, na <a href="https://servicodados.ibge.gov.br/api/docs/">API do IBGE</a>. A Bela Teste pode errar na interpretação: confira o lugar e o período.</p></div></footer>
+<noscript>Ative o JavaScript para usar o site.</noscript>
+<script src="js/ibge.js?v=4"></script>
+<script src="js/painel.js?v=4"></script>
+<script src="js/conhecimento.js?v=4"></script>
+<script src="js/skills.js?v=4"></script>
+<script src="js/antes.js?v=4"></script>
+<script src="js/sessao.js?v=4"></script>
+<script src="js/ia.js?v=4"></script>
+<script src="js/bela.js?v=4"></script>
+<script src="js/site.js?v=4"></script>
 </body>
 </html>

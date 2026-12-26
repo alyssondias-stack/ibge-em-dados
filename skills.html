@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de skills da Bela Teste</title>
+<meta name="description" content="Agentes, skills e prova de acerto.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self' https://servicodados.ibge.gov.br https://generativelanguage.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0b3b3a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b3b3a'/%3E%3Cpath d='M7 25V15h5v10zM14 25V7h5v18zM21 25v-7h5v7z' fill='%23ffc857'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="painel.css?v=4">
+</head>
+<body>
+<nav class="topo" aria-label="Páginas"><div class="wrap"><a class="marca" href="./">Bela Teste</a><a href="./">Início</a><a href="skills.html" aria-current="page">Mapa de skills</a><a href="logs.html">Logs</a><a href="economia.html">Economia de tokens</a></div></nav>
+<main class="wrap pagina">
+  <h1>Quem faz o quê</h1>
+  <ol class="fluxo"><li><strong>Bela Teste</strong> recebe a pergunta</li><li><strong>Planejador</strong> lê a base de conhecimento e escolhe o agente</li><li><strong>Agente</strong> busca no IBGE com a skill certa</li><li><strong>Bela Teste</strong> escreve a resposta e mostra o painel, se ajudar</li></ol>
+  <div id="agentes"></div>
+  <h2>A IA está acertando a skill?</h2>
+  <div id="visita"></div>
+  <h3>Prova do Planejador</h3>
+  <p>Envia ao Planejador perguntas com resposta conhecida e mostra onde ele errou. Usa a sua chave: cada pergunta gasta cerca de mil tokens.</p>
+  <form id="f-prova"><label for="quantas">Tamanho</label><div class="row"><select id="quantas"><option value="rapida">Rápida: 11 perguntas, uma por skill</option><option value="todas">Completa: 33 perguntas</option></select><button id="rodar">Rodar a prova</button></div></form>
+  <p id="andamento" role="status" class="load"></p><div id="resultado"></div>
+  <h2>Prompt do Planejador</h2>
+  <details><summary>Ver o texto completo, com a base de conhecimento</summary><pre id="prompt"></pre></details>
+</main>
+<footer><div class="wrap"><p>Projeto pessoal de estudo, sem vínculo com o IBGE. Dados consultados na hora, na <a href="https://servicodados.ibge.gov.br/api/docs/">API do IBGE</a>. A Bela Teste pode errar na interpretação: confira o lugar e o período.</p></div></footer>
+<noscript>Ative o JavaScript para usar o site.</noscript>
+<script src="js/ibge.js?v=4"></script>
+<script src="js/painel.js?v=4"></script>
+<script src="js/conhecimento.js?v=4"></script>
+<script src="js/skills.js?v=4"></script>
+<script src="js/sessao.js?v=4"></script>
+<script src="js/ia.js?v=4"></script>
+<script src="js/mapa.js?v=4"></script>
+</body>
+</html>

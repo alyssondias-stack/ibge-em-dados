@@ -20,6 +20,6 @@ Mostre o caminho até a resposta, na ordem:
 3. **Resultado:** tamanho da resposta e tempo total.
 4. **Falhas:** o erro e se houve nova tentativa.
 
-Informe só o que está no log. O log não mostra o raciocínio da IA nem os tokens do Copilot: diga isso se perguntarem. No site, a aba **Logs** do chat mostra também os tokens.
+Informe só o que está no log. O log não mostra o raciocínio da IA nem os tokens do Copilot: diga isso se perguntarem. No site, a página **Logs** mostra também os tokens.
 
 Não apague nem altere o arquivo de logs sem o usuário pedir.

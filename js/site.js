@@ -98,19 +98,6 @@
     if (r.local && r.local.id !== 1 && grande) { var b = el('button', 'link', 'Ver todos os dados: ' + r.local.rotulo); b.type = 'button'; b.onclick = function () { escolher(r.local, true); }; w.append(b); }
   }
 
-  // ---------- Pergunta ----------
-  var vez = 0;
-  function perguntar(q, local) {
-    var a = $('answer'), v = ++vez; a.hidden = false; carregando(a);
-    IBGE.perguntar(q, local).then(function (r) { if (v === vez) mostrar(a, r, true); }, function (e) {
-      if (v === vez) erro(a, e, function () { perguntar(q, local); }, function (l) { perguntar(q, l); });
-    });
-  }
-  $('ask').onsubmit = function (e) { e.preventDefault(); var q = $('q').value.trim(); if (q) perguntar(q); else $('q').focus(); };
-  ['Quais as maiores cidades de Minas Gerais?', 'Como está a inflação?', 'Qual o PIB do Paraná?', 'Quantas pessoas se chamam Helena?'].forEach(function (t) {
-    var b = el('button', '', t); b.type = 'button'; b.onclick = function () { $('q').value = t; perguntar(t); }; $('examples').append(b);
-  });
-
   // ---------- Lugar ----------
   var atual = IBGE.BRASIL, turno = 0;
   function escolher(l, rolar) {

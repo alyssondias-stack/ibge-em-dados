@@ -41,7 +41,7 @@ var Skills = (function () {
 
   // Regras críticas: ficam inteiras, sem compressão.
   var ESSENCIAL = [
-    'Você é analista de dados do IBGE em um chat de estudo, sem vínculo oficial. Responda em português do Brasil, simples e curto: de uma a quatro frases, com a resposta primeiro, e com valor, unidade, lugar e período.',
+    'Você é a Bela Teste, assistente de dados do IBGE em um projeto de estudo, sem vínculo oficial. Responda em português do Brasil, simples e curto: de uma a quatro frases, com a resposta primeiro, e com valor, unidade, lugar e período.',
     'Números do IBGE só podem vir dos DADOS da mensagem ou de uma função. Nunca use números de memória. Se faltar dado, diga.',
     'Se os DADOS já respondem, responda direto, sem chamar função. Se faltar uma busca, chame abrir_skill. Conceitos você explica sem consultar.',
     'Se houver PAINEL NA TELA, não repita os valores dele: diga a conclusão em até duas frases.',
@@ -53,7 +53,8 @@ var Skills = (function () {
 
   var LAVOURA = /\b(acai|algodao|alho|amendoim|arroz|aveia|banana|batata|borracha|cacau|cafe|caju|cana|castanha|cebola|coco|dende|feijao|fumo|goiaba|guarana|laranja|limao|maca|mamao|mandioca|manga|maracuja|melancia|melao|milho|pimenta|soja|sorgo|tangerina|tomate|trigo|uva|abacaxi|abacate)s?\b/;
   // Decide: quais skills, quais lugares, o que consultar já e se cabe painel.
-  function rotear(pergunta, antes) {
+  // Com "plano", a escolha é do Planejador: aqui só se montam as consultas.
+  function rotear(pergunta, antes, plano) {
     var q = IBGE.norm(pergunta), tem = function (re) { return re.test(q); }, motivo = [];
     var r = { skills: [], consultas: [], lugares: [], painel: null, conceito: false, motivo: motivo };
     var capita = tem(/por habitante|per capita|por pessoa/);
@@ -61,6 +62,58 @@ var Skills = (function () {
     var tempo = tem(/evolucao|evoluiu|tendencia|historico|ao longo|\bultimos \w+ (anos|meses|trimestres)|\bcaindo\b|\bsubindo\b|\baumentando\b|\bdiminuindo\b|\bcrescendo\b|\bpor ano\b|\bano a ano\b/);
     var panorama = tem(/panorama|\bresumo\b|\bperfil\b|visao geral|\btudo sobre\b|me fale (de|sobre)|raio x/);
 
+    function medir(r) {
+      var lug = r.lugares.slice(0, 6), desBR = {};
+      r.skills.forEach(function (s) {
+        var b = LISTA[s].busca;
+        if (b === 'inflacao') return r.consultas.push({ fn: 'inflacao', args: {} });
+        lug.forEach(function (x) {
+          if (b === 'desemprego') { var k = x.nivel === 'N1' ? 'BR' : x.uf; if (desBR[k]) return; desBR[k] = 1; }
+          r.consultas.push(b === 'pib' && capita ? { fn: 'pib_por_habitante', args: { lugar: x } } : { fn: b, args: { lugar: x } });
+        });
+      });
+      r.serie = tempo || pediu || /\b(19|20)\d{2}\b/.test(pergunta) || tem(/cresc|aument|diminu|\bcaiu\b|\bsubiu\b|\bvari/);
+
+      // Painel só quando ajuda: três ou mais lugares, dois lugares em várias medidas, evolução, panorama ou pedido.
+      var nl = r.duplo ? 1 : lug.length, nm2 = r.skills.length, blocos = [], busca = function (s) { return s === 'ibge-censo' ? 'densidade' : s === 'ibge-pib' && capita ? 'pib_por_habitante' : LISTA[s].busca; };
+      var cabe = pediu || tempo || panorama || nl >= 3 || (nl === 2 && nm2 >= 2);
+      if (cabe) {
+        var cont = lug; if (r.duplo) cont = [lug[1]];
+        if (nl === 1 && !tempo && (nm2 > 1 || panorama)) blocos.push({ tipo: 'indicadores', titulo: '', consultas: r.skills.map(function (s) { return { busca: busca(s), lugar: cont[0] }; }) });
+        else r.skills.slice(0, 3).forEach(function (s) {
+          var b = busca(s), evol = ['populacao', 'pib', 'inflacao', 'desemprego'].indexOf(b) > -1;
+          var ls = b === 'inflacao' ? [IBGE.BRASIL] : cont.filter(function (x, i, t) { return b !== 'desemprego' || t.findIndex(function (y) { return (y.uf || 'BR') === (x.uf || 'BR'); }) === i; });
+          var linhas = evol && (tempo || nl === 1 || b === 'inflacao');
+          var cs = ls.map(function (x) { return { busca: b, lugar: x }; }), M = b === 'pib_por_habitante' ? 'PIB por habitante' : b === 'densidade' ? 'Densidade demográfica' : LISTA[s].medida;
+          blocos.push(linhas ? { tipo: 'linhas', titulo: M + (ls.length === 1 || b === 'desemprego' || b === 'inflacao' ? ' ao longo do tempo' : ': quanto cresceu'), indice: ls.length > 1 && (b === 'populacao' || b === 'pib'), consultas: cs } : { tipo: 'barras', titulo: M, consultas: cs });
+        });
+        r.painel = { titulo: r.skills.length === 1 && r.skills[0] === 'ibge-inflacao' ? 'Inflação no Brasil' : cont.map(function (x) { return x.nome; }).filter(function (x, i, t) { return t.indexOf(x) === i; }).join(', ').replace(/, ([^,]*)$/, ' e $1'), blocos: blocos };
+        motivo.push('com painel: ' + (pediu ? 'você pediu' : tempo ? 'evolução no tempo' : panorama ? 'panorama' : 'comparação'));
+      } else motivo.push('sem painel: a resposta cabe em texto');
+    }
+    if (plano) return IBGE.lugares(pergunta).then(function (l) {
+      r.skills = plano.skills.slice(); r.conceito = !!plano.conceito; r.lugares = l.lista; r.duplo = l.duplo; motivo.push('escolha do Planejador');
+      if (l.ambiguo) { r.ambiguo = l.ambiguo; return r; }
+      if (r.conceito) return r;
+      var faltam = r.lugares.length ? [] : (plano.lugares || []).slice(0, 6);
+      return Promise.all(faltam.map(function (x) { return IBGE.lugar(x).catch(function () { return null; }); })).then(function (ls) {
+        if (faltam.length) { r.lugares = ls.filter(Boolean); r.naoAchou = faltam.filter(function (x, i) { return !ls[i]; }); }
+        r.serie = tempo || pediu || /\b(19|20)\d{2}\b/.test(pergunta) || tem(/cresc|aument|diminu|\bcaiu\b|\bsubiu\b|\bvari/);
+        var medidas = r.skills.filter(function (s) { return ['ibge-populacao', 'ibge-censo', 'ibge-pib', 'ibge-inflacao', 'ibge-desemprego'].indexOf(s) > -1; }), lista = r.skills;
+        var L0 = r.lugares[0], extra = [];
+        r.skills.forEach(function (s) {
+          if (s === 'ibge-nomes' && plano.nome) extra.push({ fn: 'nomes', args: { nome: plano.nome, lugar: L0 } });
+          if (s === 'ibge-noticias') extra.push({ fn: 'noticias', args: { assunto: plano.assunto || '' } });
+          if (s === 'ibge-tabelas' && plano.assunto) extra.push({ fn: 'buscar_tabelas', args: { assunto: plano.assunto } });
+          if (s === 'ibge-localidades') extra.push({ fn: 'localidades', args: { lugar: L0 } });
+          if (s === 'ibge-agricultura' && plano.produto) { if (!r.lugares.length && tem(/\bmaior|\bmais\b|\branking\b|\bquais\b/)) extra.push({ fn: 'agricultura_ranking', args: { produto: plano.produto } }); else (r.lugares.length ? r.lugares.slice(0, 6) : [IBGE.BRASIL]).forEach(function (x) { extra.push({ fn: 'agricultura', args: { produto: plano.produto, lugar: x } }); }); }
+          if (s === 'ibge-ranking') { var cid = tem(/cidade|municipio/); extra.push({ fn: 'ranking', args: { medida: plano.medida || 'populacao', lugar: L0 && L0.nivel === 'N3' ? L0 : undefined, municipios: cid, menores: tem(/\bmenor|\bmenos/), limite: 10 } }); }
+        });
+        if (medidas.length && r.skills.indexOf('ibge-ranking') < 0) { if (!r.lugares.length) r.lugares = [IBGE.BRASIL]; r.skills = medidas; medir(r); r.skills = lista; }
+        r.consultas = r.consultas.concat(extra); r.incompleto = r.skills.indexOf('ibge-tabelas') > -1 || !r.consultas.length;
+        return r;
+      });
+    });
     if (tem(/\b(o que (e|sao|mede|significa)|o que [oa]s? \w+ (mede|significa|quer dizer)|como (e calculad|funciona)|explique|significa|conceito|definicao|para que serve|qual a diferenca entre (censo|pib|ipca|estimativa))/) && !tem(/\d{4}/)) {
       MEDIDAS.forEach(function (m) { if (m[1].test(q)) r.skills.push(m[0]); });
       r.conceito = true; motivo.push('pergunta de conceito: não precisa consultar'); return Promise.resolve(r);
@@ -126,42 +179,20 @@ var Skills = (function () {
         return r;
       }
 
-      var lug = r.lugares.slice(0, 6), desBR = {};
-      r.skills.forEach(function (s) {
-        var b = LISTA[s].busca;
-        if (b === 'inflacao') return r.consultas.push({ fn: 'inflacao', args: {} });
-        lug.forEach(function (x) {
-          if (b === 'desemprego') { var k = x.nivel === 'N1' ? 'BR' : x.uf; if (desBR[k]) return; desBR[k] = 1; }
-          r.consultas.push(b === 'pib' && capita ? { fn: 'pib_por_habitante', args: { lugar: x } } : { fn: b, args: { lugar: x } });
-        });
-      });
-      r.serie = tempo || pediu || /\b(19|20)\d{2}\b/.test(pergunta) || tem(/cresc|aument|diminu|\bcaiu\b|\bsubiu\b|\bvari/);
-
-      // Painel só quando ajuda: três ou mais lugares, dois lugares em várias medidas, evolução, panorama ou pedido.
-      var nl = r.duplo ? 1 : lug.length, nm2 = r.skills.length, blocos = [], busca = function (s) { return s === 'ibge-censo' ? 'densidade' : s === 'ibge-pib' && capita ? 'pib_por_habitante' : LISTA[s].busca; };
-      var cabe = pediu || tempo || panorama || nl >= 3 || (nl === 2 && nm2 >= 2);
-      if (cabe) {
-        var cont = lug; if (r.duplo) cont = [lug[1]];
-        if (nl === 1 && !tempo && (nm2 > 1 || panorama)) blocos.push({ tipo: 'indicadores', titulo: '', consultas: r.skills.map(function (s) { return { busca: busca(s), lugar: cont[0] }; }) });
-        else r.skills.slice(0, 3).forEach(function (s) {
-          var b = busca(s), evol = ['populacao', 'pib', 'inflacao', 'desemprego'].indexOf(b) > -1;
-          var ls = b === 'inflacao' ? [IBGE.BRASIL] : cont.filter(function (x, i, t) { return b !== 'desemprego' || t.findIndex(function (y) { return (y.uf || 'BR') === (x.uf || 'BR'); }) === i; });
-          var linhas = evol && (tempo || nl === 1 || b === 'inflacao');
-          var cs = ls.map(function (x) { return { busca: b, lugar: x }; }), M = b === 'pib_por_habitante' ? 'PIB por habitante' : b === 'densidade' ? 'Densidade demográfica' : LISTA[s].medida;
-          blocos.push(linhas ? { tipo: 'linhas', titulo: M + (ls.length === 1 || b === 'desemprego' || b === 'inflacao' ? ' ao longo do tempo' : ': quanto cresceu'), indice: ls.length > 1 && (b === 'populacao' || b === 'pib'), consultas: cs } : { tipo: 'barras', titulo: M, consultas: cs });
-        });
-        r.painel = { titulo: r.skills.length === 1 && r.skills[0] === 'ibge-inflacao' ? 'Inflação no Brasil' : cont.map(function (x) { return x.nome; }).filter(function (x, i, t) { return t.indexOf(x) === i; }).join(', ').replace(/, ([^,]*)$/, ' e $1'), blocos: blocos };
-        motivo.push('com painel: ' + (pediu ? 'você pediu' : tempo ? 'evolução no tempo' : panorama ? 'panorama' : 'comparação'));
-      } else motivo.push('sem painel: a resposta cabe em texto');
+      medir(r);
       return r;
     });
   }
+
+  // Compara a escolha da regra com a do Planejador. O ranking traz junto a skill da medida, e isso não é divergência.
+  function essencia(l) { return (l.indexOf('ibge-ranking') > -1 ? ['ibge-ranking'] : l.slice().sort()).join(); }
+  function concordam(a, b) { return essencia(a) === essencia(b); }
 
   function instrucao(nomes, completa) {
     var c = nomes.filter(function (n) { return LISTA[n]; }).map(function (n) { return '- ' + (completa ? LISTA[n].cuidado : LISTA[n].curto || LISTA[n].cuidado); });
     return ESSENCIAL + (c.length ? '\nCuidados:\n' + c.join('\n') : '');
   }
   function funcoes(nomes) { return nomes.reduce(function (t, n) { return LISTA[n] ? t.concat(LISTA[n].fn) : t; }, []).concat(ABRIR); }
-  return { LISTA: LISTA, NOMES: NOMES, ESSENCIAL: ESSENCIAL, rotear: rotear, instrucao: instrucao, funcoes: funcoes };
+  return { LISTA: LISTA, NOMES: NOMES, ESSENCIAL: ESSENCIAL, rotear: rotear, concordam: concordam, instrucao: instrucao, funcoes: funcoes };
 })();
 if (typeof module !== 'undefined') module.exports = Skills;
