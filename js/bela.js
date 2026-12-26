@@ -4,7 +4,18 @@
   var atual = null, historico = [], rotaAntes = null, cancelar = null;
   function agente(s) { return Conhecimento.SKILLS[s] ? Conhecimento.AGENTES[Conhecimento.SKILLS[s].agente].nome : ''; }
   function agentes(l) { return l.map(agente).filter(function (x, i, t) { return x && t.indexOf(x) === i; }); }
-  function etapa(reg, tipo, titulo, detalhe, ms, extra) { var x = Object.assign({ tipo: tipo, titulo: titulo, detalhe: detalhe || '', ms: Math.round(ms || 0) }, extra); reg.etapas.push(x); return x; }
+  function etapa(reg, tipo, titulo, detalhe, ms, extra) { var x = Object.assign({ tipo: tipo, titulo: titulo, detalhe: detalhe || '', ms: Math.round(ms || 0) }, extra); reg.etapas.push(x); trilha(reg); return x; }
+  // Trilha: mostra ao vivo o que cada etapa registrou no log.
+  function trilha(reg) {
+    var E = reg ? reg.etapas : [], tem = function (t) { return E.filter(function (e) { return e.tipo === t; }); }, P = {}, falhou = reg && reg.falha;
+    var plano = tem('plano')[0], ag = tem('agente')[0], ib = tem('ibge'), novas = ib.filter(function (e) { return !e.cache; }), ia = tem('ia'), fim = reg && reg.fim, tk = reg ? reg.tokens.entrada + reg.tokens.saida + reg.tokens.raciocinio : 0;
+    var semPlano = E.some(function (e) { return e.titulo === 'Planejador não respondeu'; });
+    P.plano = !reg ? ['', 'escolhe quem busca'] : plano || semPlano ? ['feito', reg.plano ? (reg.plano.join(', ') || 'nenhuma skill') : 'usou a regra do site'] : [fim ? '' : 'ativo', 'lendo a base de conhecimento'];
+    P.agente = !reg ? ['', 'usa a skill certa'] : ag ? ['feito', agentes(reg.skills).join(' e ').replace(/Agente /g, '')] : [!fim && (plano || semPlano) ? 'ativo' : '', fim ? 'não foi preciso' : 'aguardando'];
+    P.ibge = !reg ? ['', 'consulta os dados'] : ib.length ? [ag || fim ? 'feito' : 'ativo', novas.length ? novas.length + (novas.length === 1 ? ' consulta' : ' consultas') : 'dados na memória'] : ['', fim || ag ? 'não foi preciso' : 'aguardando'];
+    P.resposta = !reg ? ['', 'explica o resultado'] : falhou ? ['falhou', 'não concluída'] : fim ? ['feito', seg(reg.total) + (tk ? ', ' + num(tk) + ' tokens' : '')] : [ag || ia.length ? 'ativo' : '', ag || ia.length ? 'escrevendo' : 'aguardando'];
+    Object.keys(P).forEach(function (k) { var li = $('trilha').querySelector('[data-p=' + k + ']'); li.className = P[k][0]; li.lastElementChild.textContent = P[k][1]; });
+  }
   // A lista de municípios fica na memória e é relida em toda pergunta: só entra no log quando é baixada.
   IBGE.observar(function (x) { if (atual && !atual.fim && !(x.cache && (/\/localidades\//.test(x.url) || atual.etapas.some(function (e) { return e.detalhe === x.url; })))) etapa(atual, 'ibge', x.erro ? 'Consulta ao IBGE falhou' : x.cache ? 'IBGE (já estava na memória)' : 'Consulta ao IBGE', x.url + (x.erro ? '\n' + x.erro : ''), x.ms, { status: x.status, cache: !!x.cache }); });
 
@@ -47,7 +58,7 @@
 
   function responder(texto, tela, sinal) {
     var t0 = performance.now(), reg = Sessao.novo({ pergunta: texto, hora: new Date().toISOString(), etapas: [], skills: [], tokens: { entrada: 0, saida: 0, raciocinio: 0, viagens: 0, plano: 0 } });
-    atual = reg;
+    atual = reg; trilha(reg);
     var rota, base, dados = [], primeiro, comIA = IA.temChave(), medir, soDuvida = false;
     try { soDuvida = localStorage.getItem('bela-planejador') === 'duvida'; } catch (e) { /* usa o padrão */ }
     var parar = function () { if (sinal.aborted) throw new DOMException('', 'AbortError'); };
@@ -104,11 +115,11 @@
       }
       return viagem(0);
     }).then(function (x) {
-      reg.fim = true; reg.total = Math.round(performance.now() - t0); reg.primeiro = Math.round(primeiro || reg.total); reg.resposta = x.texto; etapa(reg, 'fim', 'Resposta pronta');
+      reg.fim = true; reg.total = Math.round(performance.now() - t0); reg.primeiro = Math.round(primeiro || reg.total); reg.resposta = x.texto; etapa(reg, 'fim', 'Resposta pronta'); trilha(reg);
       if (x.opcoes) reg.opcoes = x.opcoes; else { rotaAntes = rota; historico.push({ role: 'user', parts: [{ text: texto }] }, { role: 'model', parts: [{ text: x.texto || 'Painel mostrado.' }] }); }
       Sessao.salvar(); if (medir) economizar(reg, medir);
       return reg;
-    }, function (e) { reg.fim = true; reg.total = Math.round(performance.now() - t0); reg.falha = IA.explicar(e); etapa(reg, 'erro', e.name === 'AbortError' ? 'Interrompida' : 'Falhou', reg.falha); Sessao.salvar(); throw e; });
+    }, function (e) { reg.fim = true; reg.total = Math.round(performance.now() - t0); reg.falha = IA.explicar(e); etapa(reg, 'erro', e.name === 'AbortError' ? 'Interrompida' : 'Falhou', reg.falha); trilha(reg); Sessao.salvar(); throw e; });
   }
   // Mede a mesma pergunta no formato antigo, com o contador do Google, depois que a resposta já apareceu.
   function economizar(reg, d) {
@@ -152,10 +163,12 @@
 
   // ---------- Tela ----------
   function estado() {
-    var on = IA.temChave(); $('config').hidden = on; $('ligada').hidden = !on;
-    $('dica-ia').textContent = on ? '' : 'Sem a chave, respondo com os dados do IBGE, mas sem conversar.';
-    $('nova').hidden = !Sessao.lista().length;
+    var on = IA.temChave(); $('config').hidden = on; $('esquecer').hidden = !on; $('nova').hidden = !Sessao.lista().length; $('examples').hidden = Sessao.lista().length > 0;
+    $('situacao').textContent = cancelar ? 'trabalhando na resposta' : on ? 'IA conectada' : 'sem IA, só com dados do IBGE'; $('situacao').className = cancelar ? 'ocupada' : on ? 'on' : ''; $('avatar').className = 'avatar' + (cancelar ? ' ocupada' : '');
+    $('enviar').className = cancelar ? 'parar' : ''; $('enviar').setAttribute('aria-label', cancelar ? 'Parar resposta' : 'Enviar mensagem');
   }
+  function rolar(no) { $('falas').scrollTop = no ? no.offsetTop - 16 : $('falas').scrollHeight; }
+  function ajustar() { var q = $('q'); q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 150) + 'px'; }
   function rodape(r, reg) {
     var pe = el('p', 'rodape-ia', (reg.skills.length ? agentes(reg.skills).join(' e ') + ', ' : '') + seg(reg.total) + (reg.tokens.viagens ? ', ' + num(reg.tokens.entrada + reg.tokens.saida + reg.tokens.raciocinio) + ' tokens' : '') + '. ');
     var a = el('a', '', 'Ver os passos'); a.href = 'logs.html#p' + reg.n; pe.append(a); r.append(pe);
@@ -165,28 +178,29 @@
     q.append(sim, nao); r.append(q);
   }
   function opcoes(r, texto, l) { var o = el('div', 'opts'); l.slice(0, 12).forEach(function (x) { var b = el('button', '', x.rotulo); b.type = 'button'; b.onclick = function () { enviar(texto.replace(/[?.!\s]+$/, '') + ' ' + x.uf + '?'); }; o.append(b); }); r.append(o); }
-  function posicionar() { if (Sessao.lista().length) { $('continua').append($('ask')); $('ask').className = 'continuar'; $('ask').querySelector('label').textContent = 'Continue a conversa'; } else { $('abertura').append($('ask')); $('ask').className = ''; $('ask').querySelector('label').textContent = 'Pergunte para a Bela Teste'; } $('conversa-sec').hidden = !Sessao.lista().length; }
   function enviar(texto) {
     texto = (texto || '').trim(); if (cancelar || !texto) return;
-    $('q').value = '';
+    $('q').value = ''; ajustar();
     var eu = el('div', 'eu', texto), r = el('div', 'ia'), st = el('p', 'load', 'Pensando…'), px = el('div'), t = el('div', 'texto'); r.append(px, t, st); $('conversa').append(eu, r);
-    cancelar = new AbortController(); $('enviar').textContent = 'Parar'; $('anuncio').textContent = 'A Bela Teste está respondendo.';
+    cancelar = new AbortController(); $('anuncio').textContent = 'A Bela Teste está respondendo.';
     var tela = { aviso: function (m) { st.textContent = m; }, painel: function (p) { Painel.desenhar(px, p); }, texto: function (x) { st.hidden = true; t.replaceChildren(markdown(x)); } };
-    var feito = responder(texto, tela, cancelar.signal); posicionar(); estado(); eu.scrollIntoView({ block: 'start' });
+    var feito = responder(texto, tela, cancelar.signal); estado(); rolar(eu);
     feito.then(function (reg) { st.remove(); t.replaceChildren(markdown(reg.resposta)); $('anuncio').textContent = 'Resposta pronta.'; if (reg.opcoes) opcoes(r, texto, reg.opcoes); else rodape(r, reg); }).catch(function (e) {
       st.hidden = false; r.append(st); st.className = e.name === 'AbortError' ? 'load' : 'err'; st.textContent = IA.explicar(e); $('anuncio').textContent = st.textContent;
       var o = el('div', 'opts'), b = el('button', '', 'Perguntar de novo'); b.type = 'button'; b.onclick = function () { enviar(texto); }; o.append(b);
       if (e.chave || e.status === 401 || e.status === 403) { var k = el('button', '', 'Trocar a chave'); k.type = 'button'; k.onclick = trocar; o.append(k); } r.append(o);
-    }).then(function () { cancelar = null; $('enviar').textContent = 'Perguntar'; });
+    }).then(function () { cancelar = null; estado(); rolar(eu); });
   }
-  function trocar() { IA.definir(''); estado(); $('config').scrollIntoView({ block: 'center' }); $('chave').focus({ preventScroll: true }); }
-  $('f-chave').onsubmit = function (e) { e.preventDefault(); var v = $('chave').value.trim(); if (!v) return; IA.definir(v); $('chave').value = ''; estado(); $('q').focus(); };
+  function trocar() { IA.definir(''); estado(); $('falas').append($('config')); rolar($('config')); $('chave').focus({ preventScroll: true }); }
+  $('f-chave').onsubmit = function (e) { e.preventDefault(); var v = $('chave').value.trim(); if (!v) return; IA.definir(v); $('chave').value = ''; estado(); $('q').focus({ preventScroll: true }); };
   $('esquecer').onclick = trocar;
-  $('nova').onclick = function () { if (cancelar) cancelar.abort(); historico = []; rotaAntes = null; Sessao.limpar(); $('conversa').replaceChildren(); posicionar(); estado(); $('q').focus(); };
+  $('nova').onclick = function () { if (cancelar) cancelar.abort(); historico = []; rotaAntes = null; Sessao.limpar(); $('conversa').replaceChildren(); cancelar = null; estado(); trilha(null); $('q').focus({ preventScroll: true }); };
   $('ask').onsubmit = function (e) { e.preventDefault(); if (cancelar) cancelar.abort(); else enviar($('q').value); };
+  $('q').oninput = ajustar;
+  $('q').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!cancelar) enviar(this.value); } };
   ['Qual a população de Campinas?', 'Compare Campinas, Santos e Ribeirão Preto em população e PIB', 'O desemprego está caindo no Brasil?', 'Quanto a Bahia produz de cacau?'].forEach(function (x) { var b = el('button', '', x); b.type = 'button'; b.onclick = function () { enviar(x); }; $('examples').append(b); });
   // Ao voltar de outra página, a conversa continua aqui.
-  posicionar(); estado();
+  estado(); trilha(Sessao.lista().filter(function (r) { return r.fim; }).pop() || null);
   Sessao.lista().forEach(function (reg) {
     if (!reg.fim) return; var r = el('div', 'ia'); $('conversa').append(el('div', 'eu', reg.pergunta), r);
     if (reg.painelDados) Painel.desenhar(r, reg.painelDados);
@@ -194,5 +208,6 @@
     var t = el('div', 'texto'); t.append(markdown(reg.resposta || '')); r.append(t); if (reg.opcoes) opcoes(r, reg.pergunta, reg.opcoes); else rodape(r, reg);
     if (!reg.opcoes) { historico.push({ role: 'user', parts: [{ text: reg.pergunta }] }, { role: 'model', parts: [{ text: reg.resposta || 'Painel mostrado.' }] }); rotaAntes = { pergunta: reg.pergunta, skills: reg.skills, lugares: [], consultas: [] }; }
   });
+  if (Sessao.lista().length) rolar();
   IBGE.municipios().catch(function () { /* será tentado de novo na pergunta */ });
 })();

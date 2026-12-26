@@ -10,38 +10,44 @@
 <meta name="theme-color" content="#0b3b3a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b3b3a'/%3E%3Cpath d='M7 25V15h5v10zM14 25V7h5v18zM21 25v-7h5v7z' fill='%23ffc857'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=4">
-<link rel="stylesheet" href="painel.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="painel.css?v=5">
 </head>
 <body>
 <nav class="topo" aria-label="Páginas"><div class="wrap"><a class="marca" href="./">Bela Teste</a><a href="./" aria-current="page">Início</a><a href="skills.html">Mapa de skills</a><a href="logs.html">Logs</a><a href="economia.html">Economia de tokens</a></div></nav>
-<header>
+<header class="heroi">
   <div class="wrap">
     <h1>O que você quer saber sobre o Brasil?</h1>
-    <div id="abertura"><form id="ask">
-      <label for="q">Pergunte para a Bela Teste</label>
-      <div class="row"><input id="q" autocomplete="off" maxlength="600" placeholder="Qual a população de Campinas?" enterkeyhint="send"><button id="enviar">Perguntar</button></div>
-    </form></div>
-    <div id="examples" aria-label="Exemplos de perguntas"></div>
+    <section class="janela" aria-label="Chat com a Bela Teste">
+      <div class="cabeca">
+        <span class="avatar" id="avatar" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="quem"><strong>Bela Teste</strong><span id="situacao"></span></div>
+        <button type="button" id="nova" hidden>Nova conversa</button><button type="button" id="esquecer" hidden>Trocar a chave</button>
+      </div>
+      <ol class="trilha" id="trilha" aria-label="Etapas da resposta">
+        <li data-p="plano"><strong>Planejador</strong><span></span></li>
+        <li data-p="agente"><strong>Agente</strong><span></span></li>
+        <li data-p="ibge"><strong>IBGE</strong><span></span></li>
+        <li data-p="resposta"><strong>Resposta</strong><span></span></li>
+      </ol>
+      <div class="falas" id="falas" tabindex="0" role="region" aria-label="Mensagens">
+        <div class="ia"><div class="texto"><p>Oi, eu sou a Bela Teste. Pergunte sobre população, economia, emprego, lavouras, cidades ou nomes. Eu busco no IBGE e mostro o caminho até a resposta.</p></div></div>
+        <div id="config" class="ia">
+          <div class="texto"><p>Para conversar comigo, conecte uma chave do Gemini. <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Criar uma chave no Google AI Studio</a></p></div>
+          <form id="f-chave"><label for="chave">Chave da API do Gemini</label><div class="row"><input id="chave" type="password" autocomplete="off" spellcheck="false"><button>Conectar</button></div></form>
+          <p class="note">Sem a chave, respondo só com o dado do IBGE. Ela fica nesta aba, some quando você a fecha e é enviada apenas ao Google. No plano gratuito, o Google pode usar as conversas para melhorar os produtos dele: não escreva dados pessoais nem da sua empresa.</p>
+        </div>
+        <div id="conversa"></div>
+      </div>
+      <form id="ask">
+        <div id="examples" aria-label="Sugestões de pergunta"></div>
+        <div class="compor"><label for="q" class="so-leitor">Mensagem para a Bela Teste</label><textarea id="q" rows="1" maxlength="600" placeholder="Escreva para a Bela Teste" enterkeyhint="send"></textarea><button id="enviar" aria-label="Enviar mensagem"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="seta" d="M12 20V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect class="quadro" x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button></div>
+      </form>
+      <p id="anuncio" class="so-leitor" role="status"></p>
+    </section>
   </div>
 </header>
 <main class="wrap">
-  <section id="conversa-sec" aria-label="Conversa com a Bela Teste" hidden>
-    <div id="conversa"></div>
-    <div id="continua"></div>
-    <button type="button" id="nova" class="link" hidden>Começar nova conversa</button>
-    <p id="anuncio" class="so-leitor" role="status"></p>
-  </section>
-  <section id="ligacao" aria-label="Conexão com a IA">
-    <div id="config">
-      <h2>Conecte a IA</h2>
-      <p>A Bela Teste usa o Gemini, do Google. Crie uma chave no <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> e cole abaixo. <span id="dica-ia"></span></p>
-      <form id="f-chave"><label for="chave">Chave da API do Gemini</label><div class="row"><input id="chave" type="password" autocomplete="off" spellcheck="false"><button>Usar esta chave</button></div></form>
-      <p class="note">A chave fica só nesta aba e some quando você a fecha. Ela é enviada apenas ao Google. No plano gratuito, o Google pode usar as conversas para melhorar os produtos dele: não escreva dados pessoais nem da sua empresa.</p>
-    </div>
-    <p id="ligada" hidden>IA conectada nesta aba. <button type="button" id="esquecer" class="link">Esquecer a chave</button></p>
-  </section>
-
   <section class="explore" aria-labelledby="h-map">
     <div class="mapcol">
       <h2 id="h-map">Compare os estados</h2>
@@ -78,14 +84,14 @@
 </main>
 <footer><div class="wrap"><p>Projeto pessoal de estudo, sem vínculo com o IBGE. Dados consultados na hora, na <a href="https://servicodados.ibge.gov.br/api/docs/">API do IBGE</a>. A Bela Teste pode errar na interpretação: confira o lugar e o período.</p></div></footer>
 <noscript>Ative o JavaScript para usar o site.</noscript>
-<script src="js/ibge.js?v=4"></script>
-<script src="js/painel.js?v=4"></script>
-<script src="js/conhecimento.js?v=4"></script>
-<script src="js/skills.js?v=4"></script>
-<script src="js/antes.js?v=4"></script>
-<script src="js/sessao.js?v=4"></script>
-<script src="js/ia.js?v=4"></script>
-<script src="js/bela.js?v=4"></script>
-<script src="js/site.js?v=4"></script>
+<script src="js/ibge.js?v=5"></script>
+<script src="js/painel.js?v=5"></script>
+<script src="js/conhecimento.js?v=5"></script>
+<script src="js/skills.js?v=5"></script>
+<script src="js/antes.js?v=5"></script>
+<script src="js/sessao.js?v=5"></script>
+<script src="js/ia.js?v=5"></script>
+<script src="js/bela.js?v=5"></script>
+<script src="js/site.js?v=5"></script>
 </body>
 </html>
