@@ -9,7 +9,7 @@
 }
 ```
 
-Todo bloco aceita `titulo`, `nota` e `largura` (`metade`, o padrão, ou `inteira`). O `titulo` só é opcional em `indicadores` e `texto`.
+Todo bloco aceita `titulo` e `nota`. Os blocos ficam um abaixo do outro, e as notas aparecem juntas em "Como ler estes dados". O `titulo` só é opcional em `indicadores` e `texto`.
 
 **Unidades com formato próprio:** `R$`, `%`, `p.p.` e `índice`. Qualquer outro texto aparece depois do número. Informe os números inteiros e sem formatação: `1500000`, não `"1,5 mi"`. Percentual de 12% é `12`, não `0.12`.
 
@@ -38,6 +38,7 @@ Todo bloco aceita `titulo`, `nota` e `largura` (`metade`, o padrão, ou `inteira
 ```
 
 - `barras` com uma série vem do maior para o menor. Para manter a sua ordem (meses, faixas de idade), use `"ordenar": false`.
+- `linhas` com `"indice": true` mostra quanto cada série cresceu desde o primeiro ano, em %.
 - `linhas`: escreva os `pontos` em ordem. `null` interrompe a linha. Anos sem dado em nenhuma série também.
 - `mapa` precisa de internet para carregar o contorno dos estados.
 

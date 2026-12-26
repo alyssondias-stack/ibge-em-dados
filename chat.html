@@ -18,7 +18,11 @@
   <h1>Converse com os dados do IBGE</h1>
   <nav><a href="./">Mapa e indicadores</a><button type="button" id="nova" class="link">Nova conversa</button><button type="button" id="esquecer" class="link" hidden>Esquecer a chave</button></nav>
 </div></header>
+<div class="abas"><div class="wrap" role="tablist" aria-label="Seções">
+  <button type="button" role="tab" id="t-conversa" aria-controls="p-conversa">Conversa</button><button type="button" role="tab" id="t-logs" aria-controls="p-logs">Logs</button><button type="button" role="tab" id="t-economia" aria-controls="p-economia">Economia de tokens</button>
+</div></div>
 <main class="wrap">
+<div id="p-conversa" role="tabpanel" aria-labelledby="t-conversa">
   <section id="config">
     <h2>Conecte a IA com a sua chave do Gemini</h2>
     <p>O chat usa o Gemini, do Google. Crie uma chave no <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> e cole abaixo.</p>
@@ -28,6 +32,19 @@
   <div id="sugestoes" hidden></div>
   <div id="conversa"></div>
   <p id="anuncio" class="so-leitor" role="status"></p>
+</div>
+<div id="p-logs" role="tabpanel" aria-labelledby="t-logs" hidden>
+  <div class="topo-aba"><div><h2>Do pedido à resposta</h2><p>Cada passo: skill escolhida, endereço consultado no IBGE, tempo e tokens. A chave nunca é registrada. Os logs somem ao fechar a página.</p></div><button type="button" id="baixar-logs" hidden>Baixar logs</button></div>
+  <div id="lista-logs"></div>
+</div>
+<div id="p-economia" role="tabpanel" aria-labelledby="t-economia" hidden>
+  <h2>Quanto cada pergunta economiza</h2>
+  <p>"Agora" é o que o Google informou ter recebido. As outras barras são a mesma pergunta no formato antigo, medida pelo contador de tokens do Google.</p>
+  <div id="lista-economia"></div>
+  <h3>Onde o LLMLingua-2 entra</h3>
+  <p>Ele comprime as instruções das skills <strong>antes</strong> de publicar o site, então não custa tempo na sua pergunta. As regras críticas ficam inteiras. Comprimir a cada pergunta deixaria a resposta mais lenta: no teste, foram 2,9 segundos para comprimir as instruções antigas.</p>
+  <p><a href="compressor.html" target="_blank" rel="noopener noreferrer">Testar o LLMLingua-2 com um texto seu</a></p>
+</div>
 </main>
 <form id="f-chat"><div class="wrap">
   <label for="campo" class="so-leitor">Sua pergunta</label>
@@ -37,6 +54,8 @@
 <noscript>Ative o JavaScript para conversar.</noscript>
 <script src="js/ibge.js"></script>
 <script src="js/painel.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/antes.js"></script>
 <script src="js/chat.js"></script>
 </body>
 </html>

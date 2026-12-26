@@ -29,6 +29,10 @@ Escolha a skill pelo assunto e siga as instruções dela.
 | Notícias e divulgações | `ibge-noticias` |
 | Qualquer outro tema | `ibge-tabelas` |
 | Comparações e evolução que ficam mais claras em gráfico | `dashboard` |
+| Logs, rastreio, demora ou falha de uma consulta | `ibge-logs` |
+| Reduzir tokens ou comprimir um prompt | `economia-tokens` |
+
+Se não tiver certeza da skill, rode `node scripts/ibge.mjs rota "pergunta"` antes de consultar. Use só as skills necessárias e faça consultas independentes de uma vez.
 
 Uma pergunta pode precisar de mais de uma skill. "Campinas cresceu mais que Santos?" pede duas consultas de população.
 

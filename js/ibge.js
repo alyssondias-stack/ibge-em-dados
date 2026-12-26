@@ -8,16 +8,24 @@ var IBGE = (function () {
 
   function falha(msg, opcoes) { var e = new Error(msg); if (opcoes) e.opcoes = opcoes; return e; }
 
+  // Quem quiser acompanhar as consultas (aba Logs, linha de comando) registra uma função aqui.
+  var observador = null, agora = function () { return typeof performance !== 'undefined' ? performance.now() : Date.now(); };
+  function avisar(x) { if (observador) try { observador(x); } catch (e) { /* o log nunca pode derrubar a consulta */ } }
+
   function get(path) {
-    if (cache[path]) return cache[path];
+    if (cache[path]) { avisar({ url: API + path, cache: true, ms: 0 }); return cache[path]; }
+    var ini = agora(), status = 0;
     var ctl = new AbortController();
     var t = setTimeout(function () { ctl.abort(); }, TIMEOUT);
     var p = fetch(API + path, { signal: ctl.signal }).then(function (r) {
+      status = r.status;
       if (!r.ok) throw falha('O IBGE respondeu com erro ' + r.status + '. Confira os parâmetros ou tente de novo em instantes.');
       return r.json();
     }, function () {
       throw falha('Não foi possível falar com o IBGE. Verifique a internet e tente de novo.');
-    }).finally(function () { clearTimeout(t); });
+    }).then(function (j) { avisar({ url: API + path, status: status, ms: Math.round(agora() - ini) }); return j; },
+      function (e) { avisar({ url: API + path, status: status, ms: Math.round(agora() - ini), erro: e.message }); throw e; })
+      .finally(function () { clearTimeout(t); });
     cache[path] = p;
     p.catch(function () { delete cache[path]; });
     return p;
@@ -324,6 +332,44 @@ var IBGE = (function () {
       return mun[0] || est || null;
     });
   }
+  // Todos os lugares citados. "duplo": o nome é de estado e de cidade, e a pergunta não diz qual.
+  function lugares(pergunta) {
+    return Promise.all([estados(), municipios()]).then(function (r) {
+      var E = r[0], M = r[1], q = ' ' + norm(pergunta) + ' ', livre = q, nomes = {}, achados = [], ambiguo = null;
+      E.concat(M).forEach(function (x) { var n = norm(x.nome); if (n.length > 3 && q.indexOf(' ' + n + ' ') > -1) (nomes[n] = nomes[n] || []).push(x); });
+      Object.keys(nomes).filter(function (n) { return n !== 'para' || /par[áÁ]/i.test(pergunta); }).sort(function (a, b) { return b.length - a.length; }).forEach(function (n) {
+        var i = livre.indexOf(' ' + n + ' ');
+        if (i < 0) return;
+        livre = livre.slice(0, i + 1) + n.replace(/./g, '_') + livre.slice(i + 1 + n.length);
+        achados.push({ n: n, i: i, op: nomes[n] });
+      });
+      achados.sort(function (a, b) { return a.i - b.i; });
+      var siglas = (pergunta.match(/\b[A-Z]{2}\b/g) || []).filter(function (s) { return E.some(function (e) { return e.uf === s; }); });
+      var ufs = siglas.concat(achados.filter(function (a) { return a.op[0].nivel === 'N3'; }).map(function (a) { return a.op[0].uf; }));
+      var compara = /\b(compar\w*|versus|vs|diferenca|entre)\b/.test(q), usadas = {}, duplo = false;
+      var soCidade = /\b(cidade|cidades|municipio|municipios|capital)\b/.test(q), soEstado = /\bestados?\b/.test(q);
+      var temCidade = achados.some(function (a) { return a.op.every(function (x) { return x.nivel === 'N6'; }); }), temEstado = achados.some(function (a) { return a.op.every(function (x) { return x.nivel === 'N3'; }); });
+      var lista = [];
+      achados.forEach(function (a) {
+        var est = a.op.filter(function (x) { return x.nivel === 'N3'; })[0], cid = a.op.filter(function (x) { return x.nivel === 'N6'; });
+        if (est && cid.length) {
+          var propria = cid.filter(function (c) { return c.uf === est.uf; })[0], depois = livre.slice(a.i + a.n.length + 1).match(/^ ([a-z]{2}) /);
+          if (!propria || soEstado) return lista.push(est);
+          if (soCidade || (depois && depois[1].toUpperCase() === est.uf) || (temCidade && !temEstado)) { usadas[est.uf] = 1; return lista.push(propria); }
+          if (achados.length === 1) { duplo = true; lista.push(est, propria); } else lista.push(est);
+          return;
+        }
+        if (est) return lista.push(est);
+        if (cid.length > 1) { var no = cid.filter(function (c) { return ufs.indexOf(c.uf) > -1; }); if (no.length === 1) cid = no; else { ambiguo = ambiguo || cid; return; } }
+        usadas[cid[0].uf] = 1; lista.push(cid[0]);
+      });
+      // "Feira de Santana na Bahia": o estado só localiza a cidade.
+      if (!compara) lista = lista.filter(function (x) { return duplo || x.nivel !== 'N3' || !usadas[x.uf]; });
+      siglas.forEach(function (s) { if (!usadas[s] && !lista.some(function (x) { return x.uf === s; })) lista.push(E.filter(function (e) { return e.uf === s; })[0]); });
+      if (/\bbrasil\b|\bpais\b|\bmedia nacional\b/.test(q) && (compara || !lista.length)) lista.push(BRASIL);
+      return { lista: lista, duplo: duplo, ambiguo: ambiguo };
+    });
+  }
   function intencao(pergunta) {
     var q = norm(pergunta);
     var tem = function (re) { return re.test(q); };
@@ -367,6 +413,6 @@ var IBGE = (function () {
 
   return { BRASIL: BRASIL, norm: norm, numero: numero, formatar: formatar, rotuloPeriodo: rotuloPeriodo, estados: estados, municipios: municipios, lugar: lugar, sugerir: sugerir,
     populacao: populacao, censo: censo, pib: pib, inflacao: inflacao, desemprego: desemprego, ranking: ranking, localidades: localidades, nomes: nomes, noticias: noticias,
-    tabelas: tabelas, metadados: metadados, agregado: agregado, intencao: intencao, perguntar: perguntar, malha: malha };
+    tabelas: tabelas, metadados: metadados, agregado: agregado, lugares: lugares, observar: function (fn) { observador = fn; }, intencao: intencao, perguntar: perguntar, malha: malha };
 })();
 if (typeof module !== 'undefined') module.exports = IBGE;

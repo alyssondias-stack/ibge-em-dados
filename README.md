@@ -30,6 +30,8 @@ Você precisa do VS Code com GitHub Copilot e do Node.js 18 ou mais novo. Não h
 | `ibge-noticias` | Notícias do IBGE |
 | `ibge-tabelas` | Qualquer tabela do SIDRA |
 | `dashboard` | Painel em HTML, com dados do IBGE ou de qualquer outra origem |
+| `ibge-logs` | Passo a passo das consultas |
+| `economia-tokens` | Skill certa, dados enxutos e LLMLingua-2 |
 
 ## Estrutura
 
@@ -37,7 +39,10 @@ Você precisa do VS Code com GitHub Copilot e do Node.js 18 ou mais novo. Não h
 - `scripts/ibge.mjs`: linha de comando chamada pelas skills
 - `.github/agents` e `.github/skills`: o agente e as skills
 - `index.html`, `js/site.js`, `styles.css`: mapa e indicadores
-- `chat.html`, `js/chat.js`: chat com IA
+- `chat.html`, `js/chat.js`: chat com IA, logs e economia de tokens
+- `js/skills.js`: escolhe as skills certas para cada pergunta
+- `compressor.html`: teste do LLMLingua-2 no navegador
+- `js/antes.js`: formato antigo do chat, só para comparar tokens
 - `js/painel.js`, `painel.css`: motor dos dashboards, com cópia dentro da skill
 
 ## Testes
@@ -50,6 +55,6 @@ Ao mudar `js/ibge.js`, `js/painel.js` ou `painel.css`, copie o arquivo para `.gi
 
 O chat usa o Gemini com a chave de quem está conversando. A chave fica só na aba do navegador e é enviada apenas ao Google. **Nunca coloque uma chave no código:** este repositório é público.
 
-A IA escolhe a função de busca, e os números dos painéis vêm direto do IBGE, sem passar pela digitação da IA. Ela pode errar na interpretação.
+O site escolhe a skill, consulta o IBGE e só então chama a IA, com os dados prontos. Os painéis são montados pelo site, sem passar pela IA. Ela pode errar na interpretação.
 
 A caixa de perguntas da página inicial não usa IA: ela reconhece palavras-chave.

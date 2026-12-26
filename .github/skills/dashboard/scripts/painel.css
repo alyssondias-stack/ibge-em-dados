@@ -2,16 +2,16 @@
 .painel * { box-sizing: border-box; }
 .p-cab { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: flex-start; margin-bottom: 1.25rem; } .p-cab > div { flex: 1 1 16rem; }
 .painel h2 { margin: 0; font-size: 1.55rem; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
-.painel h3 { margin: 0 0 .75rem; font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
-.p-resumo { margin: .4rem 0 0; max-width: 70ch; }
+.painel h3 { margin: 0 0 .75rem; font-size: 1.15rem; font-weight: 600; line-height: 1.3; }
+.p-resumo { margin: .4rem 0 0; max-width: 60ch; font-size: 1.05rem; }
 .painel .p-baixar { min-height: 2.5rem; padding: 0 .9rem; border: 1px solid #7f9895; border-radius: 4px; background: none; color: var(--p-ink); font: inherit; font-weight: 600; cursor: pointer; }
-.p-grade-blocos { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 2.5rem; }
-.p-bloco { min-width: 0; } .p-inteira { grid-column: 1 / -1; }
+.p-grade-blocos { display: grid; gap: 2.25rem; }
+.p-bloco { min-width: 0; } .p-vazio { fill: #eef2f1; } .p-obs { margin-top: 1.5rem; }
 .p-inds { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem 2rem; }
 .p-inds > div { padding-top: .6rem; border-top: 3px solid var(--p-ink); }
-.p-inds strong { display: block; font-size: 1.6rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; } .p-inds small { color: var(--p-soft); font-size: .9rem; } .p-rot { font-size: .95rem; }
+.p-inds strong { display: block; font-size: 1.9rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; } .p-inds small { color: var(--p-soft); font-size: .9rem; } .p-rot { font-size: .95rem; }
 .p-area { position: relative; } .p-area svg { display: block; width: 100%; touch-action: pan-y; } .p-mapa { max-width: 30rem; } .p-mapa svg { height: auto; }
-.painel svg text { fill: var(--p-soft); font: 400 12.5px "Schibsted Grotesk", "Segoe UI", sans-serif; } .painel svg text.p-cat { fill: var(--p-ink); } .painel svg text.p-forte { fill: var(--p-ink); font-weight: 600; }
+.painel svg text { fill: var(--p-soft); font: 400 14px "Schibsted Grotesk", "Segoe UI", sans-serif; } .painel svg text.p-cat { fill: var(--p-ink); } .painel svg text.p-forte { fill: var(--p-ink); font-weight: 600; } .painel svg text.p-halo { paint-order: stroke; stroke: #fff; stroke-width: 4px; font-size: 15px; }
 .p-grade { stroke: var(--p-line); } .p-base { stroke: #7f9895; } .p-guia { stroke: var(--p-ink); stroke-dasharray: 3 3; } .p-anel { stroke: #fff; stroke-width: 1.5; } .p-uf { stroke: #fff; stroke-width: 1.5; } .p-uf:hover { stroke: var(--p-ink); }
 .p-leg { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin-bottom: .6rem; font-size: .92rem; } .p-leg i { display: inline-block; width: .8rem; height: .8rem; margin-right: .4rem; border-radius: 2px; vertical-align: -.05rem; }
 .p-tip { position: absolute; z-index: 2; max-width: 18rem; padding: .45rem .7rem; border-radius: 4px; background: var(--p-ink); color: #fff; font-size: .88rem; pointer-events: none; } .p-tip-t { font-weight: 600; }
@@ -19,5 +19,4 @@
 .p-rola { max-height: 24rem; overflow: auto; } .painel table { width: 100%; max-width: none; border-collapse: collapse; font-variant-numeric: tabular-nums; } .painel td, .painel th { padding: .45rem .9rem .45rem 0; border-bottom: 1px solid var(--p-line); text-align: left; font-size: .95rem; } .painel td:last-child { text-align: left; } .painel td.p-num, .painel th.p-num { text-align: right; padding-right: .5rem; }
 .painel th { position: sticky; top: 0; background: #fff; } .painel th button { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: inherit; cursor: pointer; } .painel th button::after { content: " ↕"; color: #7f9895; } .painel th[aria-sort=ascending] button::after { content: " ↑"; color: inherit; } .painel th[aria-sort=descending] button::after { content: " ↓"; color: inherit; }
 .p-nota { margin: .6rem 0 0; max-width: 85ch; color: var(--p-soft); font-size: .88rem; } .painel a { color: #075f57; } .painel :focus-visible { outline: 3px solid #d9822b; outline-offset: 2px; }
-@container (max-width: 640px) { .p-grade-blocos { grid-template-columns: 1fr; } }
 @media print { .painel { border: 0; } .p-baixar, .painel details { display: none; } .p-bloco { break-inside: avoid; } }
