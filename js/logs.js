@@ -1,6 +1,6 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); }, el = Sessao.el, seg = Sessao.seg, num = Sessao.num, L = Sessao.lista();
-  var TIPO = { regra: 'Regra', plano: 'Planejador', agente: 'Agente', ibge: 'IBGE', painel: 'Painel', ia: 'Bela Teste', erro: 'Atenção', fim: 'Fim', rota: 'Direção' };
+  var TIPO = { regra: 'Regra', plano: 'Planejador', agente: 'Busca', skill: 'Agente', ibge: 'IBGE', painel: 'Painel', ia: 'Bela Teste', erro: 'Atenção', fim: 'Fim', rota: 'Direção' };
   if (!L.length) { $('lista').append(el('p', 'load', 'Nenhuma pergunta ainda. Pergunte algo na página inicial e volte aqui.')); return; }
   $('baixar').hidden = false;
   var alvo = location.hash.slice(2);

@@ -37,7 +37,7 @@ Você precisa do VS Code com GitHub Copilot e do Node.js 18 ou mais novo. Não h
 ## Estrutura
 
 - `js/conhecimento.js`: base de conhecimento, agentes e prompt do Planejador. **É a fonte única.**
-- `conhecimento/`: a base em texto, gerada por `node scripts/gerar-base.mjs`
+- `conhecimento/`: a base em texto, gerada por `node scripts/gerar-base.mjs`. `agentes.md` é o que o Planejador lê; cada agente tem o próprio arquivo
 - `js/skills.js`: regra que sugere a skill e monta as consultas
 - `js/ibge.js`: consultas ao IBGE; `js/painel.js`: painéis
 - `js/ia.js`: Gemini e Planejador; `js/bela.js`: conversa da página inicial
@@ -55,6 +55,6 @@ Ao mudar `js/ibge.js`, `js/painel.js` ou `painel.css`, copie o arquivo para `.gi
 
 O chat usa o Gemini com a chave de quem está conversando. A chave fica só na aba do navegador e é enviada apenas ao Google. **Nunca coloque uma chave no código:** este repositório é público.
 
-O Planejador lê a base de conhecimento e escolhe o agente. O site consulta o IBGE com a skill escolhida e entrega os dados prontos à Bela Teste. Os painéis são montados pelo site, sem passar pela IA. Ela pode errar na interpretação.
+O Planejador lê a lista de agentes e escolhe um. O agente escolhe entre as skills dele. O site consulta o IBGE com ela e entrega os dados prontos à Bela Teste. Os painéis são montados pelo site, sem passar pela IA. Ela pode errar na interpretação.
 
 Sem a chave, a página inicial responde com os dados do IBGE, usando só a regra do site.

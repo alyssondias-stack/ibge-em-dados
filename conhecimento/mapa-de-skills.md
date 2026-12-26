@@ -6,7 +6,7 @@ Arquivo gerado de `js/conhecimento.js`: não edite aqui.
 flowchart TD
   U[Pessoa] --> B[Bela Teste]
   B --> P[Planejador]
-  P -. lê .-> K[(Base de conhecimento)]
+  P -. lê .-> K[(Lista de agentes)]
   P --> A0[Agente População]
   A0 --> ibge_populacao[ibge-populacao]
   A0 --> ibge_censo[ibge-censo]

@@ -16,13 +16,19 @@ test('toda skill tem agente, instruções no site e pasta no VS Code', () => {
   }
 });
 test('base e agentes estão atualizados', () => execFileSync('node', [path.join(raiz, 'scripts/gerar-base.mjs'), '--conferir']));
-test('o Planejador recebe todas as skills', () => C.NOMES.forEach((n) => assert.ok(C.promptPlanejador().includes(n))));
+test('o Planejador vê todos os agentes e nenhuma skill', () => {
+  const p = C.promptPlanejador();
+  Object.keys(C.AGENTES).forEach((a) => assert.ok(p.includes(a)));
+  C.NOMES.forEach((n) => assert.ok(!p.includes(n), n));
+});
+test('cada agente vê só as próprias skills', () => {
+  for (const a of Object.keys(C.AGENTES)) for (const n of C.NOMES) assert.equal(C.promptAgente(a).includes('- ' + n + ':'), C.SKILLS[n].agente === a, a + ' ' + n);
+});
 test('ranking com a medida junto não conta como divergência', () => {
   assert.ok(S.concordam(['ibge-ranking', 'ibge-pib'], ['ibge-ranking']));
   assert.ok(!S.concordam(['ibge-pib'], ['ibge-inflacao']));
 });
-test('a base comprimida é menor e mantém o que decide a escolha', () => {
-  assert.ok(C.promptPlanejador().length < C.promptPlanejador(true).length);
-  for (const n of C.NOMES) { assert.match(C.SKILLS[n].curto, /Use: .+ Não: .+/, n); assert.ok(C.promptPlanejador(true).includes(C.SKILLS[n].use)); }
-  assert.ok(!/Não:[^.]*inflação[.;]/.test(C.SKILLS['ibge-inflacao'].curto));
+test('escolher o agente custa menos texto que ler as 11 skills', () => {
+  assert.ok(C.promptPlanejador().length < C.promptTodas().length);
+  for (const n of C.NOMES) assert.match(C.SKILLS[n].curto, /Use: .+ Não: .+/, n);
 });

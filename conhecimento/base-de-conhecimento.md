@@ -1,6 +1,6 @@
 # Base de conhecimento da Bela Teste
 
-Leia antes de escolher uma skill. Arquivo gerado de `js/conhecimento.js`: não edite aqui.
+Visão completa, para pessoas. A IA não lê este arquivo: o Planejador lê `agentes.md` e cada agente lê só o arquivo dele. Arquivo gerado de `js/conhecimento.js`: não edite aqui.
 
 ## Agente População (`agente-populacao`)
 

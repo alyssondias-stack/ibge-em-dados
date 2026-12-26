@@ -38,24 +38,41 @@ var IA = (function () {
   }
 
 
-  // O Planejador lê a base de conhecimento e devolve a escolha em JSON.
-  var ESQUEMA = { type: 'OBJECT', required: ['agente', 'skills', 'motivo'], properties: {
-    agente: { type: 'STRING', enum: Object.keys(Conhecimento.AGENTES).concat('nenhum') }, skills: { type: 'ARRAY', items: { type: 'STRING', enum: Conhecimento.NOMES } }, motivo: { type: 'STRING' },
-    lugares: { type: 'ARRAY', items: { type: 'STRING' } }, conceito: { type: 'BOOLEAN' }, produto: { type: 'STRING' }, nome: { type: 'STRING' }, assunto: { type: 'STRING' }, medida: { type: 'STRING', enum: ['populacao', 'pib', 'desemprego'] } } };
-  function planejar(pergunta, anterior, sinal, completo) {
+  var DETALHES = { motivo: { type: 'STRING' }, lugares: { type: 'ARRAY', items: { type: 'STRING' } }, conceito: { type: 'BOOLEAN' }, produto: { type: 'STRING' }, nome: { type: 'STRING' }, assunto: { type: 'STRING' }, medida: { type: 'STRING', enum: ['populacao', 'pib', 'desemprego'] } };
+  function lista(l) { return { type: 'ARRAY', items: { type: 'STRING', enum: l } }; }
+  // Chamada curta que devolve uma escolha em JSON. Pede o menor raciocínio que o modelo aceitar.
+  var NIVEIS = ['minimal', 'low', null], nivel = 0;
+  function escolher(sistema, texto, props, obrig, sinal) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 6000), ir = function () { c.abort(); }, m = MODELOS[0], t0 = performance.now();
     if (sinal) sinal.addEventListener('abort', ir);
-    var corpo = { systemInstruction: { parts: [{ text: Conhecimento.promptPlanejador(completo) }] }, contents: [{ role: 'user', parts: [{ text: (anterior ? 'ANTERIOR: ' + anterior.pergunta + ' (skills: ' + anterior.skills.join(', ') + ')\n' : '') + 'PERGUNTA: ' + pergunta }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: ESQUEMA } };
-    if (!semNivel[m]) corpo.generationConfig.thinkingConfig = { thinkingLevel: 'low' };
-    return pedir(m + ':generateContent', corpo, c.signal).then(function (r) { return r.json(); }).then(function (j) {
+    var g = { responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: props, required: obrig } }; if (NIVEIS[nivel]) g.thinkingConfig = { thinkingLevel: NIVEIS[nivel] };
+    return pedir(m + ':generateContent', { systemInstruction: { parts: [{ text: sistema }] }, contents: [{ role: 'user', parts: [{ text: texto }] }], generationConfig: g }, c.signal).then(function (r) { return r.json(); }).then(function (j) {
       var p = JSON.parse(((j.candidates[0].content || {}).parts || []).filter(function (x) { return x.text && !x.thought; }).map(function (x) { return x.text; }).join('')), u = j.usageMetadata || {};
-      p.skills = (p.skills || []).filter(function (s, i, l) { return Conhecimento.SKILLS[s] && l.indexOf(s) === i; }).slice(0, 4);
-      // O agente é sempre o dono da skill, mesmo que a IA escreva outro.
-      p.agentes = p.skills.map(function (s) { return Conhecimento.SKILLS[s].agente; }).filter(function (a, i, l) { return l.indexOf(a) === i; });
       p.modelo = m; p.ms = Math.round(performance.now() - t0); p.tokens = { entrada: u.promptTokenCount || 0, saida: u.candidatesTokenCount || 0, raciocinio: u.thoughtsTokenCount || 0 };
       return p;
-    }).catch(function (e) { if (e.status === 400 && /thinking/i.test(e.message) && !semNivel[m]) { semNivel[m] = 1; return planejar(pergunta, anterior, sinal, completo); } throw e; })
+    }).catch(function (e) { if (e.status === 400 && /thinking/i.test(e.message) && nivel < NIVEIS.length - 1) { nivel++; return escolher(sistema, texto, props, obrig, sinal); } throw e; })
       .finally(function () { clearTimeout(t); if (sinal) sinal.removeEventListener('abort', ir); });
+  }
+  function fala(pergunta, anterior) { return (anterior ? 'ANTERIOR: ' + anterior.pergunta + '\n' : '') + 'PERGUNTA: ' + pergunta; }
+  function validas(l, ok) { return (l || []).filter(function (x, i, t) { return ok(x) && t.indexOf(x) === i; }).slice(0, 4); }
+  function donos(skills) { return validas(skills.map(function (s) { return Conhecimento.SKILLS[s].agente; }), Boolean); }
+  // 1. O Planejador vê só os agentes.
+  function planejar(pergunta, anterior, sinal) {
+    return escolher(Conhecimento.promptPlanejador(), fala(pergunta, anterior), Object.assign({ agentes: lista(Object.keys(Conhecimento.AGENTES)) }, DETALHES), ['agentes', 'motivo'], sinal).then(function (p) { p.agentes = validas(p.agentes, function (a) { return Conhecimento.AGENTES[a]; }); return p; });
+  }
+  // 2. O agente vê só as skills dele. Primeiro tenta sem IA; só pergunta à IA se ficar em dúvida.
+  function escolherSkills(p, regra, pergunta, anterior, sinal) {
+    var fora = regra.indexOf('ibge-ranking') > -1 ? ['ibge-ranking'] : regra;
+    return Promise.all(p.agentes.map(function (a) {
+      var minhas = Conhecimento.doAgente(a), r = fora.filter(function (s) { return minhas.indexOf(s) > -1; });
+      if (r.length) return { agente: a, skills: r, como: 'regra' };
+      if (minhas.length === 1) return { agente: a, skills: minhas, como: 'unica' };
+      return escolher(Conhecimento.promptAgente(a), fala(pergunta, anterior), { skills: lista(minhas), motivo: { type: 'STRING' } }, ['skills', 'motivo'], sinal).then(function (x) { return { agente: a, skills: validas(x.skills, function (s) { return minhas.indexOf(s) > -1; }), como: 'ia', motivo: x.motivo, tokens: x.tokens, ms: x.ms }; });
+    })).then(function (l) { p.escolhas = l; p.skills = l.reduce(function (t, x) { return t.concat(x.skills); }, []); return p; });
+  }
+  // Formato anterior, só para a prova: lê as 11 skills de uma vez.
+  function planejarTodas(pergunta, sinal) {
+    return escolher(Conhecimento.promptTodas(), fala(pergunta), Object.assign({ skills: lista(Conhecimento.NOMES) }, DETALHES), ['skills', 'motivo'], sinal).then(function (p) { p.skills = validas(p.skills, function (s) { return Conhecimento.SKILLS[s]; }); p.agentes = donos(p.skills); p.escolhas = []; return p; });
   }
   function contar(sistema, contents, funcoes) {
     var m = MODELOS[bom], q = { model: 'models/' + m, systemInstruction: { parts: [{ text: sistema }] }, contents: contents };
@@ -72,6 +89,6 @@ var IA = (function () {
   }
 
   window.addEventListener('storage', function (e) { if (e.key === GUARDA) { chave = e.newValue || ''; window.dispatchEvent(new Event('chave')); } });
-  return { temChave: function () { return !!chave; }, definir: definir, gerar: gerar, planejar: planejar, contar: contar, explicar: explicar,
+  return { temChave: function () { return !!chave; }, definir: definir, gerar: gerar, planejar: planejar, escolherSkills: escolherSkills, planejarTodas: planejarTodas, contar: contar, explicar: explicar,
     modelo: function () { return MODELOS[bom]; }, proximo: function () { if (bom + 1 >= MODELOS.length) return false; bom++; return true; } };
 })();

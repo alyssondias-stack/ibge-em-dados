@@ -10,8 +10,8 @@
     var E = reg ? reg.etapas : [], tem = function (t) { return E.filter(function (e) { return e.tipo === t; }); }, P = {}, falhou = reg && reg.falha;
     var plano = tem('plano')[0], ag = tem('agente')[0], ib = tem('ibge'), novas = ib.filter(function (e) { return !e.cache; }), ia = tem('ia'), fim = reg && reg.fim, tk = reg ? reg.tokens.entrada + reg.tokens.saida + reg.tokens.raciocinio : 0;
     var semPlano = E.some(function (e) { return e.titulo === 'Planejador não respondeu'; });
-    P.plano = !reg ? ['', 'escolhe quem busca'] : plano || semPlano ? ['feito', reg.plano ? (reg.plano.join(', ') || 'nenhuma skill') : 'usou a regra do site'] : [fim ? '' : 'ativo', 'lendo a base de conhecimento'];
-    P.agente = !reg ? ['', 'usa a skill certa'] : ag ? ['feito', agentes(reg.skills).join(' e ').replace(/Agente /g, '')] : [!fim && (plano || semPlano) ? 'ativo' : '', fim ? 'não foi preciso' : 'aguardando'];
+    P.plano = !reg ? ['', 'escolhe quem busca'] : plano || semPlano ? ['feito', reg.agentes ? (reg.agentes.map(function (a) { return Conhecimento.AGENTES[a].nome.replace('Agente ', ''); }).join(' e ') || 'nenhum agente') : 'usou a regra do site'] : [fim ? '' : 'ativo', 'escolhendo o agente'];
+    P.agente = !reg ? ['', 'usa a skill certa'] : ag ? ['feito', reg.skills.join(', ')] : [!fim && (plano || semPlano) ? 'ativo' : '', fim ? 'não foi preciso' : plano ? 'escolhendo a skill' : 'aguardando'];
     P.ibge = !reg ? ['', 'consulta os dados'] : ib.length ? [ag || fim ? 'feito' : 'ativo', novas.length ? novas.length + (novas.length === 1 ? ' consulta' : ' consultas') : 'dados na memória'] : ['', fim || ag ? 'não foi preciso' : 'aguardando'];
     P.resposta = !reg ? ['', 'explica o resultado'] : falhou ? ['falhou', 'não concluída'] : fim ? ['feito', seg(reg.total) + (tk ? ', ' + num(tk) + ' tokens' : '')] : [ag || ia.length ? 'ativo' : '', ag || ia.length ? 'escrevendo' : 'aguardando'];
     Object.keys(P).forEach(function (k) { var li = $('trilha').querySelector('[data-p=' + k + ']'); li.className = P[k][0]; li.lastElementChild.textContent = P[k][1]; });
@@ -70,10 +70,20 @@
       var adiantado = b.ambiguo ? null : consultar(b, reg);
       var certeza = b.skills.length && b.skills.indexOf('ibge-tabelas') < 0 && !b.motivo.some(function (m) { return /continua|mantém/.test(m); });
       if (!comIA || (soDuvida && certeza)) { etapa(reg, 'plano', 'Planejador não foi chamado', comIA ? 'Configuração: usar o Planejador só na dúvida.' : 'Sem a chave da IA, vale a regra do site.'); reg.acordo = null; rota = b; return adiantado; }
-      return IA.planejar(texto, rotaAntes && { pergunta: rotaAntes.pergunta, skills: rotaAntes.skills }, sinal).then(function (p) {
-        parar(); reg.plano = p.skills; reg.motivo = p.motivo; reg.tokens.entrada += p.tokens.entrada; reg.tokens.saida += p.tokens.saida; reg.tokens.raciocinio += p.tokens.raciocinio; reg.tokens.plano = p.tokens.entrada; reg.tokens.viagens++;
+      var somar = function (t) { reg.tokens.entrada += t.entrada; reg.tokens.saida += t.saida; reg.tokens.raciocinio += t.raciocinio; reg.tokens.plano += t.entrada; reg.tokens.viagens++; }, ant = rotaAntes && { pergunta: rotaAntes.pergunta };
+      return IA.planejar(texto, ant, sinal).then(function (p) {
+        parar(); somar(p.tokens); reg.agentes = p.agentes; reg.motivo = p.motivo;
+        etapa(reg, 'plano', 'Planejador escolheu: ' + (p.agentes.map(function (a) { return Conhecimento.AGENTES[a].nome; }).join(' e ') || 'nenhum agente'), 'Leu só a lista dos ' + Object.keys(Conhecimento.AGENTES).length + ' agentes, sem abrir as skills.\nMotivo: ' + p.motivo + '\nEntrada: ' + num(p.tokens.entrada) + ' tokens; raciocínio: ' + num(p.tokens.raciocinio) + '; ' + p.modelo, p.ms);
+        tela.aviso('O agente está escolhendo a skill…');
+        return IA.escolherSkills(p, b.skills, texto, ant, sinal);
+      }).then(function (p) {
+        parar(); reg.plano = p.skills;
+        p.escolhas.forEach(function (x) {
+          if (x.tokens) somar(x.tokens); var n = Conhecimento.doAgente(x.agente).length;
+          etapa(reg, 'skill', Conhecimento.AGENTES[x.agente].nome + ' escolheu: ' + (x.skills.join(', ') || 'nenhuma skill'), x.como === 'unica' ? 'É a única skill dele. Não gastou tokens.' : x.como === 'regra' ? 'Olhou só as ' + n + ' skills dele e reconheceu o assunto. Não gastou tokens.' : 'Leu só as ' + n + ' skills dele e pediu ajuda da IA.\nMotivo: ' + x.motivo + '\nEntrada: ' + num(x.tokens.entrada) + ' tokens', x.ms);
+        });
         reg.acordo = Skills.concordam(p.skills, b.skills);
-        etapa(reg, 'plano', 'Planejador escolheu: ' + (p.skills.map(function (s) { return agente(s) + ' > ' + s; }).join('; ') || 'nenhuma skill'), 'Leu a base de conhecimento (' + Conhecimento.NOMES.length + ' skills, resumo comprimido com LLMLingua-2).\nMotivo: ' + p.motivo + '\n' + (reg.acordo ? 'A regra do site chegou à mesma skill.' : 'Divergência: a regra do site escolheu ' + (b.skills.join(', ') || 'nenhuma') + '. Valeu a escolha do Planejador.') + '\nEntrada: ' + num(p.tokens.entrada) + ' tokens; ' + p.modelo, p.ms);
+        if (!reg.acordo) etapa(reg, 'regra', 'Divergência para conferir', 'A regra do site tinha sugerido ' + (b.skills.join(', ') || 'nenhuma skill') + '. Valeu a escolha do Planejador e do agente.');
         if (reg.acordo) { b.conceito = b.conceito || (p.conceito && !b.painel); rota = b; return adiantado; }
         return Skills.rotear(texto, rotaAntes, p).then(function (r) { rota = r; return r.ambiguo ? null : consultar(r, reg); });
       }, function (e) { if (sinal.aborted || e.chave || e.status === 401 || e.status === 403) throw e; reg.acordo = null; etapa(reg, 'erro', 'Planejador não respondeu', (e.name === 'AbortError' ? 'Passou de 6 segundos.' : IA.explicar(e)) + ' Valeu a regra do site.'); rota = b; return adiantado; });
@@ -125,8 +135,8 @@
   function economizar(reg, d) {
     var so = d.historico.concat({ role: 'user', parts: [{ text: d.pergunta }] }), com = d.historico.concat({ role: 'user', parts: [{ text: d.fala }] }), dois = d.fala !== d.pergunta, fs = Skills.funcoes(d.completas ? d.skills : []);
     var velho = function (p) { return Promise.all([IA.contar(p, so, Antes.FUNCOES), dois ? IA.contar(p, com, Antes.FUNCOES) : 0]).then(function (x) { return x[0] + x[1]; }); };
-    Promise.all([velho(Antes.PROMPT), velho(Antes.LINGUA), IA.contar(Skills.instrucao(d.skills, true), com, fs), IA.contar(Skills.instrucao(d.skills), com, fs), IA.contar(Conhecimento.promptPlanejador(true), so), IA.contar(Conhecimento.promptPlanejador(), so)]).then(function (x) {
-      var resp = reg.tokens.entrada - reg.tokens.plano; reg.economia = { antes: x[0], lingua: x[1], skill: Math.round(reg.tokens.plano * x[4] / x[5] + resp * x[2] / x[3]), agora: reg.tokens.entrada, plano: reg.tokens.plano };
+    Promise.all([velho(Antes.PROMPT), velho(Antes.LINGUA), IA.contar(Skills.instrucao(d.skills, true), com, fs), IA.contar(Skills.instrucao(d.skills), com, fs)]).then(function (x) {
+      var resp = reg.tokens.entrada - reg.tokens.plano; reg.economia = { antes: x[0], lingua: x[1], skill: Math.round(reg.tokens.plano + resp * x[2] / x[3]), agora: reg.tokens.entrada, plano: reg.tokens.plano };
     }).catch(function () { reg.economia = { falhou: true }; }).then(Sessao.salvar);
   }
 
