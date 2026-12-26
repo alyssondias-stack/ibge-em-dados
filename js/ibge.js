@@ -176,7 +176,8 @@ var IBGE = (function () {
         nota: 'O IPCA apresentado é o do Brasil. Não há índice por município nesta busca.', fonte: fonte(1737, 'IPCA') };
     });
   }
-  function desemprego(entrada) {
+  // op.trimestral: usa a mesma série trimestral no Brasil e nos estados, para comparar.
+  function desemprego(entrada, op) {
     return lugar(entrada).then(function (l) {
       var aviso = '';
       var alvo = l.nivel !== 'N6' ? Promise.resolve(l) : lugar(l.uf).then(function (e) {
@@ -184,7 +185,7 @@ var IBGE = (function () {
         return e;
       });
       return alvo.then(function (a) {
-        var br = a.nivel === 'N1';
+        var br = a.nivel === 'N1' && !(op && op.trimestral);
         return agregado(br ? 6381 : 4099, 4099, br ? '-60' : '-20', onde(a)).then(function (r) {
           var p = serie(r, 0, br ? 'mes' : 'trimestre'), u = ultimo(p, 'taxa de desemprego', a);
           return { skill: 'desemprego', titulo: 'Desemprego: ' + a.rotulo, local: a, unidade: '%', pontos: p,

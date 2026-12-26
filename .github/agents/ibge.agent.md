@@ -28,6 +28,7 @@ Escolha a skill pelo assunto e siga as instruções dela.
 | Frequência de primeiros nomes | `ibge-nomes` |
 | Notícias e divulgações | `ibge-noticias` |
 | Qualquer outro tema | `ibge-tabelas` |
+| Comparações e evolução que ficam mais claras em gráfico | `dashboard` |
 
 Uma pergunta pode precisar de mais de uma skill. "Campinas cresceu mais que Santos?" pede duas consultas de população.
 
@@ -39,6 +40,10 @@ Todas usam `node scripts/ibge.mjs`. Se uma skill não carregar, rode `node scrip
 2. Se o nome servir para mais de um lugar, pergunte qual. "São Paulo" e "Rio de Janeiro" são estado e cidade: diga qual você usou.
 3. Consulte. Faça contas (variação, proporção, diferença) com código, não de cabeça.
 4. Confira unidade, período e se os valores são comparáveis antes de responder.
+
+# Quando criar um dashboard
+
+O padrão é responder em texto. Use a skill `dashboard` somente se a pergunta comparar três ou mais lugares, comparar lugares em várias medidas, pedir evolução ou panorama, ou se o usuário pedir. Para um valor único, uma definição ou dois números, responda em texto. Na dúvida, responda em texto e ofereça o painel em uma frase.
 
 # Cuidados com os dados
 

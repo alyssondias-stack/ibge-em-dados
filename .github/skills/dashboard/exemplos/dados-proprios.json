@@ -1,0 +1,19 @@
+{
+  "titulo": "Exemplo com dados fictícios: vendas de três lojas",
+  "resumo": "Números inventados, só para mostrar os tipos de bloco.",
+  "blocos": [
+    { "tipo": "indicadores", "itens": [
+      { "rotulo": "Vendas no trimestre", "valor": 1284000, "unidade": "R$", "detalhe": "jul a set" },
+      { "rotulo": "Variação", "valor": 8.4, "unidade": "%", "detalhe": "sobre o trimestre anterior" },
+      { "rotulo": "Pedidos", "valor": 9312, "detalhe": "jul a set" }] },
+    { "tipo": "linhas", "titulo": "Vendas por mês", "unidade": "R$", "series": [
+      { "nome": "Centro", "pontos": [{ "x": "jul", "y": 180000 }, { "x": "ago", "y": 192000 }, { "x": "set", "y": 210000 }] },
+      { "nome": "Norte", "pontos": [{ "x": "jul", "y": 130000 }, { "x": "ago", "y": null }, { "x": "set", "y": 151000 }] },
+      { "nome": "Sul", "pontos": [{ "x": "jul", "y": 98000 }, { "x": "ago", "y": 104000 }, { "x": "set", "y": 99000 }] }], "nota": "A loja Norte não enviou o dado de agosto." },
+    { "tipo": "barras_empilhadas", "titulo": "Vendas por canal", "unidade": "R$", "categorias": ["Centro", "Norte", "Sul"], "series": [
+      { "nome": "Site", "valores": [350000, 120000, 140000] }, { "nome": "Balcão", "valores": [232000, 281000, 161000] }] },
+    { "tipo": "barras", "titulo": "Variação por loja", "unidade": "%", "categorias": ["Centro", "Norte", "Sul"], "series": [{ "nome": "Variação", "valores": [12.5, 9.1, -3.2] }] },
+    { "tipo": "dispersao", "titulo": "Preço médio e pedidos", "eixoX": "Preço médio", "unidadeX": "R$", "eixoY": "Pedidos", "unidadeY": "", "pontos": [
+      { "nome": "Centro", "x": 142, "y": 4100 }, { "nome": "Norte", "x": 128, "y": 3150 }, { "nome": "Sul", "x": 146, "y": 2062 }] }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "titulo": "Campinas, Santos e Ribeirão Preto",
+  "resumo": "População, economia e ritmo de crescimento das três cidades.",
+  "blocos": [
+    { "tipo": "tabela", "titulo": "Visão geral", "largura": "inteira", "consultas": [
+      { "busca": "populacao", "lugar": "Campinas SP" }, { "busca": "populacao", "lugar": "Santos SP" }, { "busca": "populacao", "lugar": "Ribeirão Preto SP" },
+      { "busca": "pib", "lugar": "Campinas SP" }, { "busca": "pib", "lugar": "Santos SP" }, { "busca": "pib", "lugar": "Ribeirão Preto SP" }] },
+    { "tipo": "barras", "titulo": "PIB por habitante", "consultas": [
+      { "busca": "pib_por_habitante", "lugar": "Campinas SP" }, { "busca": "pib_por_habitante", "lugar": "Santos SP" }, { "busca": "pib_por_habitante", "lugar": "Ribeirão Preto SP" }] },
+    { "tipo": "linhas", "titulo": "PIB: crescimento relativo", "indice": true, "consultas": [
+      { "busca": "pib", "lugar": "Campinas SP" }, { "busca": "pib", "lugar": "Santos SP" }, { "busca": "pib", "lugar": "Ribeirão Preto SP" }] }
+  ]
+}

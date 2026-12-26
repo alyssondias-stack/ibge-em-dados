@@ -2,7 +2,7 @@
 
 Consulta aos dados do IBGE de duas formas, com as mesmas buscas por trás:
 
-- **Site:** mapa, indicadores por lugar e perguntas em português.
+- **Site:** [mapa e indicadores](https://alyssondias-stack.github.io/ibge-em-dados/) e [chat com IA](https://alyssondias-stack.github.io/ibge-em-dados/chat.html).
 - **Agente para VS Code:** o agente `ibge`, com uma skill para cada tipo de busca.
 
 Projeto pessoal de estudo, sem vínculo com o IBGE.
@@ -29,16 +29,27 @@ Você precisa do VS Code com GitHub Copilot e do Node.js 18 ou mais novo. Não h
 | `ibge-nomes` | Nomes no Censo 2010 |
 | `ibge-noticias` | Notícias do IBGE |
 | `ibge-tabelas` | Qualquer tabela do SIDRA |
+| `dashboard` | Painel em HTML, com dados do IBGE ou de qualquer outra origem |
 
 ## Estrutura
 
 - `js/ibge.js`: as buscas, usadas pelo site e pelo agente
 - `scripts/ibge.mjs`: linha de comando chamada pelas skills
 - `.github/agents` e `.github/skills`: o agente e as skills
-- `index.html`, `js/site.js`, `styles.css`: o site
+- `index.html`, `js/site.js`, `styles.css`: mapa e indicadores
+- `chat.html`, `js/chat.js`: chat com IA
+- `js/painel.js`, `painel.css`: motor dos dashboards, com cópia dentro da skill
 
 ## Testes
 
 `node --test`
 
-No site, a caixa de perguntas reconhece palavras-chave. Ela não usa inteligência artificial; quem usa é o agente do VS Code.
+Ao mudar `js/ibge.js`, `js/painel.js` ou `painel.css`, copie o arquivo para `.github/skills/dashboard/scripts/`. Um teste avisa se as cópias ficarem diferentes.
+
+## Chat com IA
+
+O chat usa o Gemini com a chave de quem está conversando. A chave fica só na aba do navegador e é enviada apenas ao Google. **Nunca coloque uma chave no código:** este repositório é público.
+
+A IA escolhe a função de busca, e os números dos painéis vêm direto do IBGE, sem passar pela digitação da IA. Ela pode errar na interpretação.
+
+A caixa de perguntas da página inicial não usa IA: ela reconhece palavras-chave.

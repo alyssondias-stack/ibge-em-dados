@@ -57,3 +57,15 @@ table { border-collapse: collapse; width: 100%; max-width: 40rem; font-variant-n
 footer { background: var(--deep); color: #d9e8e5; padding: 1.5rem 0 2rem; } footer p { max-width: 80ch; margin: 0; }
 @media (max-width: 800px) { .explore, .tools { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { header .row { flex-direction: column; } #q { flex: none; } }
+.cta { display: inline-block; margin-top: 1.5rem; color: var(--sun); font-weight: 600; text-underline-offset: .25em; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.chat { display: flex; flex-direction: column; min-height: 100dvh; } .chat main { flex: 1; width: 100%; padding-top: 2rem; padding-bottom: 2rem; }
+.chat .wrap { max-width: 1040px; }
+.barra { padding: 1.1rem 0; } .barra .wrap { display: flex; flex-wrap: wrap; gap: .5rem 2rem; align-items: center; justify-content: space-between; width: 100%; }
+.barra h1 { max-width: none; margin: 0; font-size: clamp(1.25rem, 3vw, 1.6rem); letter-spacing: -.02em; } .barra nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; align-items: center; } .barra a { color: #fff; text-underline-offset: .25em; }
+.chat main > section { border: 0; padding: 0 0 2rem; }
+#sugestoes { display: grid; gap: .25rem; justify-items: start; } #sugestoes button { font-size: 1.15rem; color: #075f57; }
+.eu { width: fit-content; max-width: min(42rem, 85%); margin: 2rem 0 1rem auto; padding: .75rem 1.1rem; border-radius: 6px; background: #d5e8e3; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ia { scroll-margin-top: 1rem; } .ia .painel { margin-bottom: 1.25rem; } .texto { max-width: 72ch; font-size: 1.05rem; line-height: 1.6; overflow-wrap: anywhere; } .texto p { margin: 0 0 .8rem; } .rolagem { overflow-x: auto; margin-bottom: .8rem; }
+#f-chat { position: sticky; bottom: 0; z-index: 4; padding: .9rem 0; background: var(--paper); border-top: 1px solid var(--line); } #f-chat .row { max-width: none; align-items: flex-end; } #f-chat .wrap { width: 100%; } #f-chat p { margin: .4rem 0 0; color: var(--soft); font-size: .85rem; } #f-chat button { min-height: 3rem; }
+textarea { flex: 1; min-width: 0; min-height: 3rem; padding: .7rem .9rem; border: 1px solid #7f9895; border-radius: 4px; background: #fff; color: var(--ink); font: inherit; resize: none; } textarea:disabled { background: #e6eeec; } button:disabled { opacity: .5; cursor: default; }
